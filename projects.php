@@ -54,6 +54,20 @@ require __DIR__ . '/includes/header.php';
     </div>
   </article>
 
+  <article id="zeek-dns" class="project-card project-featured card">
+    <div class="project-copy">
+      <p class="project-kicker">PYTHON / NETWORK SECURITY</p>
+      <h2>Detecting DNS Tunneling Patterns with Zeek</h2>
+      <p>I generated DNS queries from my Windows PC to test a Python rule on my Linux sensor. The rule flagged all three test domains. For each one, Zeek recorded 60 distinct subdomains with long labels in a 15 minute window.</p>
+      <div class="project-actions">
+        <a class="project-btn primary" href="https://github.com/hdog27/Script-Detecting-DNS-Tunneling-With-Zeek" target="_blank" rel="noopener">View the Python rule on GitHub →</a>
+      </div>
+    </div>
+    <div class="project-media terminal-media">
+      <video data-autoplay-video src="/media/zeek-dns-demo.mp4" autoplay muted loop playsinline webkit-playsinline controls preload="metadata" aria-label="Python DNS rule and three test findings on a Zeek sensor"></video>
+    </div>
+  </article>
+
   <article id="php-remediation" class="project-card project-featured card">
     <div class="project-copy">
       <p class="project-kicker">LINUX / VULNERABILITY MANAGEMENT</p>
