@@ -57,7 +57,7 @@ require __DIR__ . '/includes/header.php';
   <article id="zeek-dns" class="project-card project-featured card">
     <div class="project-copy">
       <p class="project-kicker">PYTHON / NETWORK SECURITY</p>
-      <h2>Detecting DNS Tunneling Patterns with Zeek</h2>
+      <h2>Script Detecting DNS Tunneling With Zeek</h2>
       <p>I generated DNS queries from my Windows PC to test a Python rule on my Linux sensor. The rule flagged all three test domains. For each one, Zeek recorded 60 distinct subdomains with long labels in a 15 minute window.</p>
       <div class="project-actions">
         <a class="project-btn primary" href="https://github.com/hdog27/Script-Detecting-DNS-Tunneling-With-Zeek" target="_blank" rel="noopener">View the Python rule on GitHub →</a>
