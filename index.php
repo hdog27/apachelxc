@@ -9,7 +9,7 @@ $page_description = 'A live web-server metadata security lab: see the IP, geoloc
 $body_class       = 'cyberlab';
 $page_css         = 'cyberlab.css';
 $page_js          = ['route-globe.js', 'cyberlab-interactions.js'];
-$og_image         = 'https://hmax.space/images/og-cyberlab.jpg';
+$og_image         = 'https://hmax.space/images/og-rack-v1.jpg';
 
 $routePayload = [
   'lat' => $latitude,
