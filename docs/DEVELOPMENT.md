@@ -1,0 +1,79 @@
+# Development and maintenance
+
+This repository is the PHP application for hmax.space. It includes presentation media and browser libraries; it is not a static-site generator or a Node server.
+
+## Runtime requirements
+
+- PHP 8.x with `mbstring` for the browser-signal logging endpoint.
+- Apache with PHP support, `mod_rewrite`, `mod_headers`, and directory overrides that allow the checked-in `.htaccess` rules.
+- Composer if restoring or updating PHP dependencies.
+- Node.js 24 for the existing npm tooling and tests.
+
+The checked-in PHP dependencies are under `vendor/`. Restore the lockfile versions with `composer install`; use `composer update` only for an intentional dependency change.
+
+## Host-specific data
+
+Several features depend on files outside the checkout:
+
+| Path | Used for |
+| --- | --- |
+| `/var/lib/GeoIP/GeoLite2-City.mmdb` | Approximate IP geolocation |
+| `/var/lib/GeoIP/GeoLite2-ASN.mmdb` | Network/provider lookup |
+| `/var/cache/hmax-geo/` | Enrichment cache and browser-signal rate-limit stamps |
+| `/var/cache/hmax-visits/` | Persistent visitor counters and IP-derived stamps |
+| `/var/log/visits.log` | Application connection and browser-signal logs |
+| `/var/cache/hmax-noise.json` | Aggregated public Internet-noise telemetry |
+
+GeoLite2 data is obtained separately under its provider's terms. Database files and runtime logs are not repository assets.
+
+For a local environment, provision only the paths that the relevant process needs, with permissions appropriate to that process. Missing databases or telemetry caches reduce the information displayed; the current application also attempts to write visit logs on page requests.
+
+The optional resume link is enabled when `files/resume.pdf` exists. Contact links and page content are configured in the PHP pages.
+
+## Previewing the site
+
+Use Apache for the extensionless routes and response-header behavior defined in `.htaccess`. Point its document root at the checkout and configure the runtime data paths for that environment.
+
+For a limited preview of the homepage and directly addressed PHP files:
+
+```sh
+composer install
+php -S 127.0.0.1:8000 -t .
+```
+
+Open http://127.0.0.1:8000/. PHP's development server does not process `.htaccess`, so extensionless navigation and Apache security headers need the Apache environment.
+
+## Existing checks
+
+```sh
+npm ci --ignore-scripts
+npm test
+```
+
+To check syntax after a PHP edit:
+
+```sh
+php -l index.php
+# Substitute the PHP file you changed.
+```
+
+For an intentional update to the README browser bundles:
+
+```sh
+npm run vendor:readme
+npm test
+```
+
+Commit the regenerated bundles and lockfile together. Keep their upstream license files. Additional details are in [scripts/README.md](../scripts/README.md).
+
+## Telemetry and proxy behavior
+
+`scripts/update-noise-cache.php` reads Apache logs and writes a sanitized aggregate cache. Scheduling, input-log access, and log rotation are host-side configuration, not established by checking out this repository.
+
+`includes/clientip.php` relies on Apache's trusted-proxy configuration to set `REMOTE_ADDR`. Production uses Cloudflare Tunnel and Apache `mod_remoteip`; do not treat arbitrary client-supplied forwarding headers as authoritative.
+
+The metadata demo can make third-party requests and log browser signals. Review [safe.php](../safe.php), [includes/geo.php](../includes/geo.php), and [log_rtc.php](../log_rtc.php) when changing that behavior so the public explanation stays accurate.
+
+## Keeping changes focused
+
+Shared page navigation and social tags live in `includes/header.php`; the footer is in `includes/footer.php`. Page-specific text and media references remain in their PHP pages. Preserve existing asset paths when reorganizing documentation, since the live site references them directly.
