@@ -4,7 +4,7 @@ This repository is the PHP application for hmax.space. It includes presentation 
 
 ## Runtime requirements
 
-- PHP 8.x with `mbstring` for the browser-signal logging endpoint.
+- PHP 8.1 or newer, as required by the checked-in Composer dependencies, with `mbstring` for the browser-signal logging endpoint.
 - Apache with PHP support, `mod_rewrite`, `mod_headers`, and directory overrides that allow the checked-in `.htaccess` rules.
 - Composer if restoring or updating PHP dependencies.
 - Node.js 24 for the existing npm tooling and tests.
