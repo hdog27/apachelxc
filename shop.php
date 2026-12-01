@@ -12,22 +12,24 @@ $body_class = 'wide-content-page shop-page';
 require __DIR__ . '/includes/header.php';
 ?>
 <main class="card">
-  <header class="page-credential-layout">
+  <header class="page-credential-layout shop-heading">
     <div class="page-credential-copy">
       <h1>Shop</h1>
     </div>
     <?php require __DIR__ . '/includes/csap-badge.php'; ?>
   </header>
 
-  <section aria-labelledby="product-title">
+  <section class="shop-product" aria-labelledby="product-title">
     <h2 id="product-title">Homelab Build Guide</h2>
-    <p>Full parts list, 3D print files, and suggested substitutions.</p>
-    <p><strong>Price:</strong> <?= htmlspecialchars($SHOP_PRICE, ENT_QUOTES, 'UTF-8') ?></p>
-    <?php if ($STRIPE_PAYMENT_LINK !== ''): ?>
-      <a class="nav-btn" href="<?= htmlspecialchars($STRIPE_PAYMENT_LINK, ENT_QUOTES, 'UTF-8') ?>">Buy</a>
-    <?php else: ?>
-      <button class="nav-btn" type="button" disabled>Coming soon</button>
-    <?php endif; ?>
+    <p class="shop-description">Full parts list, 3D print files, and suggested substitutions.</p>
+    <div class="shop-purchase">
+      <p class="shop-price"><?= htmlspecialchars($SHOP_PRICE, ENT_QUOTES, 'UTF-8') ?></p>
+      <?php if ($STRIPE_PAYMENT_LINK !== ''): ?>
+        <a class="nav-btn shop-buy" href="<?= htmlspecialchars($STRIPE_PAYMENT_LINK, ENT_QUOTES, 'UTF-8') ?>">Buy the guide</a>
+      <?php else: ?>
+        <button class="nav-btn shop-buy" type="button" disabled>Coming soon</button>
+      <?php endif; ?>
+    </div>
   </section>
 </main>
 <?php require __DIR__ . '/includes/footer.php'; ?>

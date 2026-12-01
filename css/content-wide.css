@@ -86,13 +86,71 @@
     padding:26px 20px;
   }
   .wide-content-page .card > h2 { margin-top:22px; }
-  .shop-page .card > .page-credential-layout {
-    grid-template-columns:minmax(0,1fr) 76px;
-    gap:12px;
-    align-items:start;
-    text-align:left;
-  }
-  .shop-page .page-csap { width:76px; align-self:start; }
-  .shop-page .page-csap img { width:76px; height:76px; }
-  .shop-page .page-csap figcaption { margin-top:3px; font-size:10px; }
+}
+
+/* Shop layout within the shared glass card. */
+.shop-page .card > .shop-heading {
+  --shop-badge-width:120px;
+  grid-template-columns:var(--shop-badge-width) minmax(0, 1fr) var(--shop-badge-width);
+  gap:8px;
+  align-items:start;
+  margin-bottom:18px;
+}
+.shop-heading > .page-credential-copy { grid-column:2; }
+.shop-heading > .page-csap { grid-column:3; justify-self:end; align-self:start; }
+.shop-heading h1 { margin:0; font-size:clamp(24px, 4vw, 34px); }
+
+.shop-product {
+  width:min(100%, 560px);
+  box-sizing:border-box;
+  margin:0 auto;
+  padding:clamp(16px, 4vw, 32px);
+  border:1px solid rgba(197, 221, 255, .28);
+  border-radius:16px;
+  background:rgba(9, 18, 33, .72);
+}
+.shop-product h2 {
+  margin:0 0 10px;
+  font-size:clamp(20px, 4vw, 29px);
+  line-height:1.25;
+}
+.shop-description {
+  max-width:40ch;
+  margin:0 auto 20px;
+  font-size:15px;
+  line-height:1.5;
+}
+.shop-purchase {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:10px 20px;
+  padding-top:16px;
+  border-top:1px solid rgba(197, 221, 255, .2);
+}
+.shop-purchase .shop-price { margin:0; color:#fff; font-size:18px; font-weight:700; }
+.shop-purchase .shop-buy {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  min-height:44px;
+  padding:8px 18px;
+  border:1px solid #9ac3f5;
+  border-radius:10px;
+  background:#24466c;
+  color:#fff;
+  text-decoration:none;
+}
+.shop-purchase a.shop-buy:hover { background:#305a89; }
+.shop-purchase .shop-buy:focus-visible { outline:2px solid #b0d6ff; outline-offset:3px; }
+.shop-purchase .shop-buy:disabled { opacity:.65; cursor:default; }
+
+@media (max-width:600px) {
+  .shop-page .card > .shop-heading { --shop-badge-width:76px; }
+  .shop-heading > .page-csap,
+  .shop-heading > .page-csap img { width:76px; }
+  .shop-heading > .page-csap img { height:76px; }
+  .shop-heading > .page-csap figcaption { margin-top:3px; font-size:10px; }
 }
