@@ -85,6 +85,7 @@ require __DIR__ . '/includes/header.php';
     </div>
     <div class="identity-actions">
       <a href="/homelab">Explore the homelab →</a>
+      <a href="/shop">Shop</a>
       <a href="/projects">Projects</a>
     </div>
       </div>

@@ -49,6 +49,9 @@
   border:1px solid rgba(126,231,135,.25); background:linear-gradient(120deg,rgba(126,231,135,.11),rgba(88,166,255,.07));
   color:#fff; text-decoration:none; transition:background .18s ease,border-color .18s ease,transform .18s ease;
 }
+.network-explorer-link.homelab-shop-link {
+  grid-template-columns:minmax(0,1fr) auto;
+}
 .network-explorer-link:hover { background:linear-gradient(120deg,rgba(126,231,135,.17),rgba(88,166,255,.11)); border-color:rgba(126,231,135,.5); transform:translateY(-1px); text-decoration:none; }
 .network-explorer-link strong { display:block; margin:1px 0 4px; font-size:19px; }
 .network-explorer-link small { display:block; max-width:690px; color:rgba(255,255,255,.66); font-size:12px; line-height:1.45; }
@@ -163,7 +166,7 @@
 }
 @media (max-width:600px) {
   .homelab-card { width:calc(100vw - 28px); padding:24px 18px; }
-  .homelab-hero { margin-bottom:22px; padding-bottom:20px; }
+  .homelab-hero { min-height:100px; margin-bottom:22px; padding-bottom:20px; }
   .rack-hotspot-wrap { width:min(100%,310px); }
   .service-item > summary { font-size:13px; }
 }

@@ -86,4 +86,13 @@
     padding:26px 20px;
   }
   .wide-content-page .card > h2 { margin-top:22px; }
+  .shop-page .card > .page-credential-layout {
+    grid-template-columns:minmax(0,1fr) 76px;
+    gap:12px;
+    align-items:start;
+    text-align:left;
+  }
+  .shop-page .page-csap { width:76px; align-self:start; }
+  .shop-page .page-csap img { width:76px; height:76px; }
+  .shop-page .page-csap figcaption { margin-top:3px; font-size:10px; }
 }

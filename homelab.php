@@ -12,19 +12,21 @@ require __DIR__ . '/includes/header.php';
 <main class="card homelab-card">
   <header class="homelab-hero page-credential-layout">
     <div class="page-credential-copy">
-    <div>
-      <p class="eyebrow">12U HOMELAB</p>
-      <h1>Homelab</h1>
-      <p class="homelab-intro">Homelabbing is a personal journey.<br class="csap-mobile-linebreak"> You should be the one to build it, not copy it.</p>
-    </div>
-    <ul class="homelab-facts" aria-label="Homelab quick facts">
-      <li>12U half rack</li>
-      <li>Click the numbered points for a hardware breakdown</li>
-      <li>Tap a service to expand the details</li>
-    </ul>
+      <div>
+        <p class="eyebrow">12U HOMELAB</p>
+        <h1>Homelab</h1>
       </div>
+    </div>
     <?php require __DIR__ . '/includes/csap-badge.php'; ?>
   </header>
+
+  <a class="network-explorer-link homelab-shop-link" href="/shop">
+    <span>
+      <span class="eyebrow">HOMELAB BUILD GUIDE</span>
+      <strong>Visit the Shop</strong>
+    </span>
+    <span class="network-explorer-arrow" aria-hidden="true">→</span>
+  </a>
 
   <a class="network-explorer-link" href="/network">
     <span>

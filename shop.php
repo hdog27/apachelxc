@@ -1,0 +1,33 @@
+<?php
+// Update the price and Stripe Payment Link together when the guide is ready.
+$SHOP_PRICE = 'Coming soon';
+$STRIPE_PAYMENT_LINK = '';
+
+require_once __DIR__ . '/includes/metadata.php';
+$current_page = 'shop';
+$page_title = 'Shop | hmax.space';
+$page_description = 'The Homelab Build Guide from hmax.space.';
+$page_css = 'content-wide.css';
+$body_class = 'wide-content-page shop-page';
+require __DIR__ . '/includes/header.php';
+?>
+<main class="card">
+  <header class="page-credential-layout">
+    <div class="page-credential-copy">
+      <h1>Shop</h1>
+    </div>
+    <?php require __DIR__ . '/includes/csap-badge.php'; ?>
+  </header>
+
+  <section aria-labelledby="product-title">
+    <h2 id="product-title">Homelab Build Guide</h2>
+    <p>Full parts list, 3D print files, and suggested substitutions.</p>
+    <p><strong>Price:</strong> <?= htmlspecialchars($SHOP_PRICE, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php if ($STRIPE_PAYMENT_LINK !== ''): ?>
+      <a class="nav-btn" href="<?= htmlspecialchars($STRIPE_PAYMENT_LINK, ENT_QUOTES, 'UTF-8') ?>">Buy</a>
+    <?php else: ?>
+      <button class="nav-btn" type="button" disabled>Coming soon</button>
+    <?php endif; ?>
+  </section>
+</main>
+<?php require __DIR__ . '/includes/footer.php'; ?>

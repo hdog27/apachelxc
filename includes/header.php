@@ -64,6 +64,7 @@ if (!isset($body_class))       { $body_class = ''; }
   <a class="nav-btn<?= in_array($current_page, ['homelab', 'network'], true) ? ' active' : '' ?>" href="/homelab">Homelab</a>
   <a class="nav-btn<?= nav_active('index', $current_page) ?>" href="/">Cyber Lab</a>
   <a class="nav-btn<?= nav_active('projects', $current_page) ?>" href="/projects">Projects</a>
+  <a class="nav-btn<?= nav_active('shop', $current_page) ?>" href="/shop">Shop</a>
   <a class="nav-btn<?= nav_active("start", $current_page) ?>" href="/start">Get Started</a>
   <a class="nav-btn<?= nav_active("teaching", $current_page) ?>" href="/teaching">Workshops &amp; Talks</a>
   <a class="nav-btn<?= nav_active('contact', $current_page) ?>" href="/contact">Contact</a>
