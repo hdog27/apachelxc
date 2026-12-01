@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
     <span>
       <span class="eyebrow">HOMELAB BUILD GUIDE</span>
       <strong>Visit the Shop</strong>
-      <small>Full parts list (cables/hardware/software), 3D print files, &amp; suggested substitutions.</small>
+      <small>Full parts list (cables/hardware/software/cost-breakdown), 3D print files, &amp; suggested substitutions.</small>
     </span>
     <span class="network-explorer-arrow" aria-hidden="true">→</span>
   </a>

@@ -22,7 +22,8 @@ require __DIR__ . '/includes/header.php';
 
   <section class="shop-product" aria-labelledby="product-title">
     <h2 id="product-title">Homelab Build Guide</h2>
-    <p class="shop-description">Full parts list (cables/hardware/software), 3D print files, &amp; suggested substitutions.</p>
+    <p class="shop-description">Full parts list (cables/hardware/software/cost-breakdown), 3D print files, &amp; suggested substitutions.</p>
+    <p class="shop-description">Includes a cost breakdown for every part, with cheaper alternatives where they make sense.</p>
     <div class="shop-purchase">
       <p class="shop-price"><?= htmlspecialchars($SHOP_PRICE, ENT_QUOTES, 'UTF-8') ?></p>
       <?php if ($STRIPE_PAYMENT_LINK !== ''): ?>
@@ -32,6 +33,11 @@ require __DIR__ . '/includes/header.php';
       <?php endif; ?>
     </div>
     <p class="shop-questions">Questions about what’s included? <a href="/contact">Get in touch</a>.</p>
+  </section>
+
+  <section class="shop-build-quote" aria-labelledby="build-quote-title">
+    <h2 id="build-quote-title">Want a quote for me to build you one?</h2>
+    <p><a href="https://www.linkedin.com/in/harrison-smith1234/" title="Reach out on LinkedIn">Reach out</a> and tell me what you want to run and your budget.</p>
   </section>
 </main>
 <?php require __DIR__ . '/includes/footer.php'; ?>
