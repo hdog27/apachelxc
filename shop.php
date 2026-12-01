@@ -32,6 +32,9 @@ require __DIR__ . '/includes/header.php';
         <button class="nav-btn shop-buy" type="button" disabled>Coming soon</button>
       <?php endif; ?>
     </div>
+    <?php if ($STRIPE_PAYMENT_LINK !== ''): ?>
+      <p class="shop-questions">(Delivery within 24 hours of purchase)</p>
+    <?php endif; ?>
     <p class="shop-questions">Questions about what’s included? <a href="/contact">Get in touch</a>.</p>
   </section>
 
