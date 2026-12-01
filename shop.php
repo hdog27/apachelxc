@@ -1,7 +1,7 @@
 <?php
 // Update the price and Stripe Payment Link together when the guide is ready.
-$SHOP_PRICE = 'Coming soon';
-$STRIPE_PAYMENT_LINK = '';
+$SHOP_PRICE = '$9.99 USD';
+$STRIPE_PAYMENT_LINK = 'https://buy.stripe.com/28E9AU3m30KS6aveXu8bS00';
 
 require_once __DIR__ . '/includes/metadata.php';
 $current_page = 'shop';
