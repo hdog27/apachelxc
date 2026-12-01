@@ -15,13 +15,14 @@ require __DIR__ . '/includes/header.php';
   <header class="page-credential-layout shop-heading">
     <div class="page-credential-copy">
       <h1>Shop</h1>
+      <p class="shop-tagline">Everything you need to copy my build and make your own.</p>
     </div>
     <?php require __DIR__ . '/includes/csap-badge.php'; ?>
   </header>
 
   <section class="shop-product" aria-labelledby="product-title">
     <h2 id="product-title">Homelab Build Guide</h2>
-    <p class="shop-description">Full parts list, 3D print files, and suggested substitutions.</p>
+    <p class="shop-description">Full parts list (cables/hardware/software), 3D print files, &amp; suggested substitutions.</p>
     <div class="shop-purchase">
       <p class="shop-price"><?= htmlspecialchars($SHOP_PRICE, ENT_QUOTES, 'UTF-8') ?></p>
       <?php if ($STRIPE_PAYMENT_LINK !== ''): ?>
@@ -30,6 +31,7 @@ require __DIR__ . '/includes/header.php';
         <button class="nav-btn shop-buy" type="button" disabled>Coming soon</button>
       <?php endif; ?>
     </div>
+    <p class="shop-questions">Questions about what’s included? <a href="/contact">Get in touch</a>.</p>
   </section>
 </main>
 <?php require __DIR__ . '/includes/footer.php'; ?>

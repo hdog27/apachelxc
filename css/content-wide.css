@@ -99,6 +99,13 @@
 .shop-heading > .page-credential-copy { grid-column:2; }
 .shop-heading > .page-csap { grid-column:3; justify-self:end; align-self:start; }
 .shop-heading h1 { margin:0; font-size:clamp(24px, 4vw, 34px); }
+.shop-tagline {
+  margin:8px auto 0;
+  max-width:45ch;
+  font-size:15px;
+  line-height:1.5;
+}
+.shop-product .shop-questions { margin:16px 0 0; font-size:13px; line-height:1.5; }
 
 .shop-product {
   width:min(100%, 560px);
@@ -149,6 +156,10 @@
 
 @media (max-width:600px) {
   .shop-page .card > .shop-heading { --shop-badge-width:76px; }
+  .shop-heading > .page-credential-copy { display:contents; }
+  .shop-heading h1 { grid-area:1 / 2; }
+  .shop-heading > .page-csap { grid-row:1; }
+  .shop-heading .shop-tagline { grid-area:2 / 1 / 3 / -1; margin-top:0; }
   .shop-heading > .page-csap,
   .shop-heading > .page-csap img { width:76px; }
   .shop-heading > .page-csap img { height:76px; }
