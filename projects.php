@@ -37,6 +37,10 @@ require __DIR__ . '/includes/header.php';
     <p>Hands-on security, networking and infrastructure projects from the lab.</p>
       </div>
     <?php require __DIR__ . '/includes/csap-badge.php'; ?>
+    <div class="project-actions project-shortcuts" role="group" aria-label="Open the labs">
+      <a class="project-btn" href="https://lab.hmax.space/">Student SOC Training Lab →</a>
+      <a class="project-btn" href="https://ctf.hmax.space/">CloudX CTF →</a>
+    </div>
   </header>
 
   <article class="project-card project-featured card">

@@ -65,6 +65,7 @@
 }
 .project-copy { min-width:0; }
 .project-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.projects-hero > .project-shortcuts { grid-column:1 / -1; }
 .project-btn {
   display:inline-flex;
   align-items:center;

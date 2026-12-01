@@ -39,6 +39,15 @@ require __DIR__ . '/includes/header.php';
     <span class="network-explorer-arrow" aria-hidden="true">→</span>
   </a>
 
+  <a class="network-explorer-link network-explorer-link-simple" href="/websites">
+    <span>
+      <span class="eyebrow">HANDS-ON CYBERSECURITY</span>
+      <strong>My Other Websites</strong>
+      <small>Explore my student SOC training lab and CloudX CTF challenge site.</small>
+    </span>
+    <span class="network-explorer-arrow" aria-hidden="true">→</span>
+  </a>
+
   <div class="homelab-layout">
     <section class="homelab-rack-column" aria-labelledby="rack-heading">
       <div class="section-heading compact-heading">
