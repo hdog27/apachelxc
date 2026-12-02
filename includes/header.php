@@ -53,6 +53,7 @@ if (!isset($body_class))       { $body_class = ''; }
   <link rel="stylesheet" href="/css/credentials.css?v=<?= @filemtime(__DIR__ . '/../css/credentials.css') ?>">
   <link rel="stylesheet" href="/css/nav.css?v=<?= @filemtime(__DIR__ . "/../css/nav.css") ?>">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Harrison","url":"https://hmax.space","jobTitle":"Cybersecurity Student","sameAs":["https://github.com/hdog27","https://www.linkedin.com/in/harrison-smith1234/"]}</script>
+  <script src="https://analytics.hmax.space/api/script.js?siteId=612688f4a136" defer></script>
 </head>
 <body class="<?= htmlspecialchars($body_class) ?>">
 <div class="stars-layer" aria-hidden="true"><div id="stars"></div><div id="stars2"></div><div id="stars3"></div></div>
