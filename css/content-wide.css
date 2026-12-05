@@ -174,3 +174,11 @@
   .shop-heading > .page-csap img { height:76px; }
   .shop-heading > .page-csap figcaption { margin-top:3px; font-size:10px; }
 }
+
+.wide-content-page .davies-photo {
+  width:min(100%, 590px);
+  height:auto;
+  max-height:none;
+  aspect-ratio:638 / 603;
+  object-position:left center;
+}
