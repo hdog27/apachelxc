@@ -176,9 +176,19 @@
 }
 
 .wide-content-page .davies-photo {
+  position:relative;
   width:min(100%, 590px);
+  aspect-ratio:4 / 3;
+  overflow:hidden;
+  margin:22px auto 26px;
+  border-radius:16px;
+}
+.wide-content-page .davies-photo img {
+  position:absolute;
+  width:125.7%;
+  max-width:none;
   height:auto;
-  max-height:none;
-  aspect-ratio:638 / 603;
-  object-position:left center;
+  left:0;
+  top:50%;
+  transform:translateY(-50%);
 }
