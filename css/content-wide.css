@@ -201,9 +201,10 @@
 }
 
 .wide-content-page .davies-group img {
-  width:100%;
-  height:100%;
-  top:0;
+  width:112%;
+  height:112%;
+  left:-12%;
+  top:-12%;
   transform:none;
   object-fit:cover;
 }
