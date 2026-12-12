@@ -1,5 +1,12 @@
 RewriteEngine On
 
+# Public apex only. Apache is loopback-only behind cloudflared, which supplies
+# Cloudflare's visitor scheme. Checking the local port would loop forever.
+RewriteCond %{HTTP_HOST} ^hmax\.space\.?(?::[0-9]+)?$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+RewriteRule ^ https://hmax.space%{REQUEST_URI} [R=308,L,NE]
+
 # never rewrite the WebRTC endpoint - the 301 eats POST bodies
 RewriteCond %{REQUEST_URI} ^/log_rtc\.php$
 RewriteRule ^ - [L]
