@@ -4,25 +4,12 @@ require_once __DIR__ . '/includes/noise.php';
 
 $noise24h = hmax_noise_stats();
 
-$page_title       = 'Cyber Lab | hmax.space';
-$page_description = 'A live web-server metadata security lab: see the IP, geolocation, ISP, VPN/proxy status and device fingerprint your browser reveals on every request.';
+$page_title       = 'Harrison Smith | Cyber Lab · hmax.space';
+$page_description = 'Explore the self-hosted security lab behind hmax.space. Follow a request to my rack, watch live traffic and see what your browser shares.';
 $body_class       = 'cyberlab';
 $page_css         = 'cyberlab.css';
-$page_js          = ['route-globe.js', 'cyberlab-interactions.js'];
+$page_js          = ['cyberlab-interactions.js'];
 $og_image         = 'https://hmax.space/images/og-rack-v1.jpg';
-
-$routePayload = [
-  'lat' => $latitude,
-  'lon' => $longitude,
-  'city' => $city,
-  'region' => $region,
-  'country' => $country,
-  'isp' => $isp,
-  'ipVersion' => strpos($ip, ':') !== false ? 'IPv6' : 'IPv4',
-  'cfColo' => $cfColo,
-  'cfRay' => $cfRay,
-  'traffic24h' => !empty($noise24h['geo_points']) ? $noise24h['geo_points'] : [],
-];
 
 // Selected request metadata. This allowlist is intentionally narrow: it shows
 // educational HTTP/browser context without turning the page into a raw $_SERVER dump.
@@ -65,23 +52,12 @@ $securityControls = [
 require __DIR__ . '/includes/header.php';
 ?>
 
-<!-- Short first-load visualisation. No GPS is requested; coordinates come from IP geolocation. -->
-<div class="route-intro" id="route-intro" aria-hidden="true">
-  <canvas id="route-canvas"></canvas>
-  <div class="route-intro-copy">
-    <span class="route-kicker">REQUEST PATH</span>
-    <strong id="route-stage">Resolving network...</strong>
-    <small>Approximate IP location · never device GPS</small>
-  </div>
-</div>
-<script type="application/json" id="route-data"><?= json_encode($routePayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-
 <main class="cyber-shell">
   <section class="identity-hero page-credential-layout">
     <div class="page-credential-copy">
     <div>
-      <p class="eyebrow">HARRISON SMITH — CYBERSECURITY &amp; INFRASTRUCTURE</p>
-      <p class="identity-copy">CompTIA CySA+ and Security+ certified. I build and secure networks in my 12U homelab. This site is hosted from it.</p>
+      <p class="eyebrow">HARRISON SMITH · CYBERSECURITY &amp; INFRASTRUCTURE</p>
+      <p class="identity-copy">I build and secure networks in my 12U homelab. You’re visiting a site running on that rack. CompTIA CySA+ and Security+ certified.</p>
     </div>
     <div class="identity-actions">
       <a href="/homelab">Explore the homelab →</a>
@@ -99,15 +75,14 @@ require __DIR__ . '/includes/header.php';
 
       <div class="banner-row">
         <div class="banner-flank" id="flank-l"></div>
-        <div class="banner-globe-slot" id="banner-globe-slot">
+        <button type="button" class="banner-globe-slot" id="banner-globe-slot" data-open-route aria-haspopup="dialog" aria-label="Play connection animation">
           <img class="banner-photo banner-globe-fallback" src="/images/cyber-banner.gif?v=2" alt="Animated cyberspace banner" loading="lazy" width="400" height="400">
           <canvas id="metadata-cobe" class="metadata-cobe" aria-label="Animated request path globe"></canvas>
-        </div>
+        </button>
         <div class="banner-flank" id="flank-r"></div>
       </div>
 
-      <p class="subtext">Apache environment logging, parsing and indexing live web access requests.</p>
-      <p class="lab-explain">No permission prompt was needed for the network information beside this panel. It arrived with your request or was inferred from your IP and browser.</p>
+      <p class="subtext">Live traffic to my server. Select the globe to follow your request.</p>
     </article>
 
     <article class="panel connection-panel">
@@ -116,10 +91,11 @@ require __DIR__ . '/includes/header.php';
         <span class="live-dot">LIVE</span>
       </div>
 
+      <p class="connection-intro"><strong>Every website you visit can see your connection’s public IP.</strong> Here’s what mine received.</p>
       <span class="ip-highlight"><?= htmlspecialchars($ip) ?></span>
 
       <dl class="connection-list">
-        <div><dt>Approx. location</dt><dd><?= htmlspecialchars($city) ?><?= $region !== 'Unknown' ? ', ' . htmlspecialchars($region) : '' ?>, <?= htmlspecialchars($country) ?></dd></div>
+        <div><dt><?= $vpnDetected ? 'Possible VPN exit' : 'Network location' ?></dt><dd><?= htmlspecialchars($displayLocation) ?></dd></div>
         <div><dt>Network</dt><dd><?= htmlspecialchars($isp) ?></dd></div>
         <div><dt>IP protocol</dt><dd><?= strpos($ip, ':') !== false ? 'IPv6' : 'IPv4' ?></dd></div>
         <?php if ($cfColo): ?><div><dt>Cloudflare edge code</dt><dd><?= htmlspecialchars($cfColo) ?></dd></div><?php endif; ?>
@@ -130,59 +106,46 @@ require __DIR__ . '/includes/header.php';
       </span>
       <?php if (!empty($vpnReason)): ?><p class="vpn-reason"><?= htmlspecialchars($vpnReason) ?></p><?php endif; ?>
 
-      <p class="location-note">IP geolocation is approximate, not GPS. VPN/proxy labels are fallible lookup hints, not a privacy or safety verdict.</p>
-      <p class="location-note">CPU threads and RAM estimates are browser-reported, not a hardware inventory. Web quota is estimated browser storage allowance, not disk capacity. <a href="/safe#privacy">How this data is processed</a>.</p>
+      <p class="geo-note"><?= htmlspecialchars($estimate['note']) ?> IP estimates describe a network. Your GPS stays off.</p>
+      <a class="data-note" href="/safe#privacy">What I log and share ↗</a>
     </article>
   </section>
 
   <section class="panel route-panel">
     <div class="section-copy">
       <p class="panel-label">CONNECTION PATH</p>
-      <h2>From my rack, through Cloudflare, to your network.</h2>
-      <p>The opening animation starts at your approximate IP region, routes through the Cloudflare edge handling the request, then terminates in a deliberately generalized hmax.space origin region.</p>
+      <h2>How your request reached my rack</h2>
     </div>
     <div class="route-summary" aria-label="Connection path summary">
-      <div class="route-node"><span class="node-dot home"></span><strong>HOMELAB</strong><small>Generalized origin · location hidden</small></div>
+      <div class="route-node"><span class="node-dot visitor"></span><strong>YOUR NETWORK</strong><small><?= htmlspecialchars($displayLocation) ?></small></div>
       <span class="route-line"></span>
       <div class="route-node"><span class="node-dot cloud"></span><strong>CLOUDFLARE</strong><small><?= $cfColo ? 'Edge code ' . htmlspecialchars($cfColo) : 'Tunnel + edge network' ?></small></div>
       <span class="route-line"></span>
-      <div class="route-node"><span class="node-dot visitor"></span><strong>YOUR NETWORK</strong><small><?= htmlspecialchars($city) ?>, <?= htmlspecialchars($country) ?></small></div>
+      <div class="route-node"><span class="node-dot home"></span><strong>HOMELAB</strong><small>New England · 200-mile region</small></div>
     </div>
     <?php if ($cfRay): ?><p class="ray-id">Request correlation ID: <code><?= htmlspecialchars($cfRay) ?></code></p><?php endif; ?>
   </section>
 
   <section class="panel fingerprint-panel">
-    <div class="section-copy compact">
-      <p class="panel-label">BROWSER EXPOSURE</p>
-      <h2>What your browser reports without a GPS prompt.</h2>
+    <p class="panel-label">BROWSER &amp; CONNECTION</p>
+    <h2>What your browser shares</h2>
+    <p class="signal-intro">I use JavaScript to check device details and log what your browser allows. <a href="/safe#privacy">See what’s stored</a></p>
+    <div class="signal-overview">
+      <?= $device ?>
+      <span id="transport-summary"><?= $isHttps ? 'HTTPS' : 'Checking connection…' ?></span>
     </div>
-    <div class="device-box" id="device-box"><?= $device ?><br><span id="rtc-info">Gathering WebRTC / hardware fingerprint...</span></div>
-
-    <div class="exposure-wrap">
-      <div class="exposure-heading">
-        <strong id="exposure-meter">Checking signals…</strong>
-        <span>Not a uniqueness score</span>
-      </div>
-      <div class="exposure-track"><i id="exposure-meter-fill"></i></div>
-      <div class="signal-list" id="signal-list"></div>
-    </div>
-
     <details class="cyber-details">
-      <summary>Browser capability &amp; privacy report</summary>
+      <summary>Browser signals <span id="exposure-meter">Checking…</span></summary>
+      <div class="exposure-wrap">
+        <div class="exposure-track"><i id="exposure-meter-fill"></i></div>
+        <p class="privacy-note">Select a signal to learn what it reveals. This count measures availability, not uniqueness.</p>
+        <div class="signal-list" id="signal-list"></div>
+      </div>
+      <div class="device-box" id="device-box"><span id="rtc-info">Checking browser data…</span></div>
       <dl class="capability-grid" id="capability-grid"><div><dt>Status</dt><dd>Checking browser APIs…</dd></div></dl>
     </details>
-
-    <p class="privacy-note">Some fields may be reduced, randomized or hidden by your browser. That is a privacy feature, not an error.</p>
-  </section>
-
-  <section class="panel protocol-panel">
-    <div class="panel-heading-row">
-      <div>
-        <p class="panel-label">TRANSPORT &amp; REQUEST METADATA</p>
-        <h2>How this browser request reached the site.</h2>
-      </div>
-      <span class="live-dot">REQUEST</span>
-    </div>
+    <details class="cyber-details">
+      <summary>Connection &amp; request headers</summary>
     <div class="protocol-cards">
       <div><span>HTTPS</span><strong><?= $isHttps ? 'Yes' : 'Unknown' ?></strong><small>Browser → Cloudflare</small></div>
       <div><span>HTTP transport</span><strong id="http-transport">Detecting…</strong><small>Browser navigation protocol</small></div>
@@ -190,14 +153,12 @@ require __DIR__ . '/includes/header.php';
       <div><span>Cloudflare Ray</span><strong><?= $cfRay ? htmlspecialchars($cfRay) : 'Not reported' ?></strong><small>Request correlation identifier</small></div>
     </div>
 
-    <details class="cyber-details">
-      <summary>View selected request headers</summary>
       <div class="header-viewer">
         <?php foreach ($headerAllowlist as $name => $value): ?>
           <div><code><?= htmlspecialchars($name) ?></code><span><?= htmlspecialchars(mb_substr($value, 0, 240)) ?></span></div>
         <?php endforeach; ?>
       </div>
-      <p class="privacy-note">This is an allowlisted teaching view, not a raw server-variable dump.</p>
+      <p class="privacy-note">Only selected request headers appear here.</p>
     </details>
   </section>
 
@@ -285,20 +246,5 @@ require __DIR__ . '/includes/header.php';
     </div>
   </section>
 </main>
-
-<script>
-(function(){
-  try {
-    var n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    var p = n && n.nextHopProtocol ? n.nextHopProtocol : '';
-    var el = document.getElementById('http-transport');
-    if (!el) return;
-    if (p === 'h3') el.textContent = 'HTTP/3';
-    else if (p === 'h2') el.textContent = 'HTTP/2';
-    else if (p === 'http/1.1') el.textContent = 'HTTP/1.1';
-    else el.textContent = p || 'Not reported';
-  } catch(e) {}
-})();
-</script>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

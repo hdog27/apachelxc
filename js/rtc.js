@@ -3,48 +3,6 @@
 // No GPS, camera, microphone or other permission prompt is requested.
 // ==========================================================================
 (async function () {
-  // Load the dense v2 security-panel styles as a same-origin stylesheet so the
-  // existing page template does not need another risky rewrite.
-  try {
-    if (!document.querySelector('link[data-cyberlab-extras]')) {
-      var extraCss = document.createElement('link');
-      extraCss.rel = 'stylesheet';
-      extraCss.href = '/css/cyberlab-extras.css?v=2';
-      extraCss.setAttribute('data-cyberlab-extras', '1');
-      document.head.appendChild(extraCss);
-    }
-  } catch (e) {}
-
-  // Correct the persistent diagram to represent the inbound HTTP request:
-  // visitor -> Cloudflare -> hmax.space homelab.
-  try {
-    var routePanel = document.querySelector('.route-panel');
-    if (routePanel) {
-      var routeHeading = routePanel.querySelector('.section-copy h2');
-      var routeCopy = routePanel.querySelector('.section-copy p:last-child');
-      if (routeHeading) routeHeading.textContent = 'From your network, through Cloudflare, to my homelab.';
-      if (routeCopy) routeCopy.textContent = 'The opening animation follows your inbound request: it starts near your approximate IP location, pulls back to Earth, passes through Cloudflare, then zooms toward the generalized New England homelab destination.';
-
-      var summary = routePanel.querySelector('.route-summary');
-      if (summary) {
-        var visitorDot = summary.querySelector('.node-dot.visitor');
-        var cloudDot = summary.querySelector('.node-dot.cloud');
-        var homeDot = summary.querySelector('.node-dot.home');
-        var lines = summary.querySelectorAll('.route-line');
-        if (visitorDot && cloudDot && homeDot && lines.length >= 2) {
-          var visitorNode = visitorDot.parentNode;
-          var cloudNode = cloudDot.parentNode;
-          var homeNode = homeDot.parentNode;
-          summary.appendChild(visitorNode);
-          summary.appendChild(lines[1]);
-          summary.appendChild(cloudNode);
-          summary.appendChild(lines[0]);
-          summary.appendChild(homeNode);
-        }
-      }
-    }
-  } catch (e) {}
-
   // Put the existing kitty beside VPN status. Safe = relaxed idle animation;
   // no VPN = nervous/jumpy state. This uses the current sprite sheet and can
   // later be replaced by a custom scared/happy animation without changing PHP.
@@ -187,7 +145,7 @@
   var meter = document.getElementById('exposure-meter');
   var meterFill = document.getElementById('exposure-meter-fill');
   var signalList = document.getElementById('signal-list');
-  if (meter) meter.textContent = exposed + '/12 signals exposed';
+  if (meter) meter.textContent = exposed + '/12 available';
   if (meterFill) meterFill.style.width = Math.round(exposed / 12 * 100) + '%';
   if (signalList) {
     signalList.innerHTML = signals.map(function (s) {
@@ -221,6 +179,11 @@
   // Update the compact transport cards with values observed by Cloudflare.
   var transportEl = document.getElementById('http-transport');
   if (transportEl) transportEl.textContent = prettyProtocol(result.httpProtocol);
+  var summary = document.getElementById('transport-summary');
+  if (summary) summary.textContent = [location.protocol === 'https:' ? 'HTTPS' : 'HTTP',
+    prettyProtocol(result.httpProtocol), result.tlsVersion].filter(function (v) {
+      return v && v !== 'Unavailable' && v !== 'Not reported';
+    }).join(' · ');
   var cards = document.querySelector('.protocol-cards');
   if (cards) {
     var cardEls = cards.children;
@@ -245,8 +208,8 @@
   }).catch(function () {});
 
   function prettyProtocol(p) {
-    if (p === 'h3') return 'HTTP/3';
-    if (p === 'h2') return 'HTTP/2';
+    if (p === 'h3' || p === 'http/3') return 'HTTP/3';
+    if (p === 'h2' || p === 'http/2') return 'HTTP/2';
     if (p === 'http/1.1') return 'HTTP/1.1';
     return p || 'Unavailable';
   }

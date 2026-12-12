@@ -1,25 +1,4 @@
 (function(){
-  // Load final cross-page polish stylesheet once.
-  try{
-    if(!document.querySelector('link[data-site-polish]')){
-      var l=document.createElement('link');
-      l.rel='stylesheet';
-      l.href='/css/site-polish.css?v=8';
-      l.setAttribute('data-site-polish','1');
-      document.head.appendChild(l);
-    }
-  }catch(e){}
-
-  // Remove redundant Cyber Lab copy called out in the mobile review.
-  try{
-    var explain=document.querySelector('.lab-intro-panel .lab-explain');
-    if(explain) explain.remove();
-    var locationNote=document.querySelector('.connection-panel .location-note');
-    if(locationNote) locationNote.remove();
-    var routeCopy=document.querySelector('.route-panel .section-copy p:last-child');
-    if(routeCopy && !routeCopy.classList.contains('panel-label')) routeCopy.remove();
-  }catch(e){}
-
   // Move page-load / unique-visitor count near the top instead of burying it.
   try{
     var count=document.querySelector('.visit-counter');

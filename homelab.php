@@ -20,6 +20,32 @@ require __DIR__ . '/includes/header.php';
     <?php require __DIR__ . '/includes/csap-badge.php'; ?>
   </header>
 
+  <div class="homelab-layout">
+    <section class="homelab-rack-column" aria-labelledby="rack-heading">
+      <div class="section-heading compact-heading">
+        <p class="eyebrow">HARDWARE</p>
+        <h2 id="rack-heading">The rack</h2>
+        <p>Tap a number to see what it does. This site runs on #8.</p>
+      </div>
+
+      <div class="rack-hotspot-wrap" id="rack">
+        <img src="/images/rack.jpg?v=2" alt="Harrison's 12U homelab rack" class="rack-photo" fetchpriority="high" loading="eager" width="820" height="1600">
+        <div class="hotspot below hs1" tabindex="0"><span class="hotspot-dot">1</span><div class="hotspot-tooltip"><strong>Raspberry Pi 4</strong>Lightweight always-on node serving dashboards: Home Assistant, Splunk, UniFi and btop.</div></div>
+        <div class="hotspot below hs2" tabindex="0"><span class="hotspot-dot">2</span><div class="hotspot-tooltip"><strong>Wireless Access Point</strong>Broadcasts the lab's networks, each pinned to its own VLAN.</div></div>
+        <div class="hotspot below hs3" tabindex="0"><span class="hotspot-dot">3</span><div class="hotspot-tooltip"><strong>Display</strong>Wall display for network security monitoring and Home Assistant.</div></div>
+        <div class="hotspot hs4" tabindex="0"><span class="hotspot-dot">4</span><div class="hotspot-tooltip"><strong>Raspberry Pi 4</strong>Runs Nocturne Connector, driving the Spotify Car Thing.</div></div>
+        <div class="hotspot hs5" tabindex="0"><span class="hotspot-dot">5</span><div class="hotspot-tooltip"><strong>Patch Panel</strong>A neat way to organise network cables and keep every run easy to get at.</div></div>
+        <div class="hotspot hs6" tabindex="0"><span class="hotspot-dot">6</span><div class="hotspot-tooltip"><strong>PoE Switch</strong>Managed switching with VLAN tagging; powers the access point over its data line.</div></div>
+        <div class="hotspot hs7" tabindex="0"><span class="hotspot-dot">7</span><div class="hotspot-tooltip"><strong>Spotify Car Thing</strong>Media controller running Nocturne, open source firmware on salvaged hardware.</div></div>
+        <div class="hotspot hs8" tabindex="0"><span class="hotspot-dot">8</span><div class="hotspot-tooltip"><strong>Mini PC | Proxmox</strong>Hosts this website and most of the lab services. Compute and security stay on separate machines.</div></div>
+        <div class="hotspot hs9" tabindex="0"><span class="hotspot-dot">9</span><div class="hotspot-tooltip"><strong>Hue Hub</strong>Bridges lighting and other smart devices, tied into Home Assistant automations.</div></div>
+        <div class="hotspot hs10" tabindex="0"><span class="hotspot-dot hotspot-star">10</span><div class="hotspot-tooltip"><strong>OPNsense Firewall | Proxmox</strong>The piece that started all of this. VLAN routing, firewall policy, DNS, DHCP and WireGuard.</div></div>
+        <div class="hotspot hs11" tabindex="0"><span class="hotspot-dot">11</span><div class="hotspot-tooltip"><strong>NAS Storage</strong>Nextcloud storage replacing OneDrive, photo library, Minecraft server data and backups.</div></div>
+        <div class="hotspot hs12" tabindex="0"><span class="hotspot-dot">12</span><div class="hotspot-tooltip"><strong>PDU</strong>Distributes power to the rack with per-outlet switching and monitoring.</div></div>
+      </div>
+    </section>
+
+    <div class="homelab-info">
   <a class="network-explorer-link homelab-shop-link" href="/shop">
     <span>
       <span class="eyebrow">HOMELAB BUILD GUIDE</span>
@@ -47,30 +73,6 @@ require __DIR__ . '/includes/header.php';
     </span>
     <span class="network-explorer-arrow" aria-hidden="true">→</span>
   </a>
-
-  <div class="homelab-layout">
-    <section class="homelab-rack-column" aria-labelledby="rack-heading">
-      <div class="section-heading compact-heading">
-        <p class="eyebrow">HARDWARE</p>
-        <h2 id="rack-heading">The rack</h2>
-      </div>
-
-      <div class="rack-hotspot-wrap">
-        <img src="/images/rack.jpg?v=2" alt="Harrison's 12U homelab rack" class="rack-photo" loading="eager" width="820" height="1600">
-        <div class="hotspot below hs1" tabindex="0"><span class="hotspot-dot">1</span><div class="hotspot-tooltip"><strong>Raspberry Pi 4</strong>Lightweight always-on node serving dashboards: Home Assistant, Splunk, UniFi and btop.</div></div>
-        <div class="hotspot below hs2" tabindex="0"><span class="hotspot-dot">2</span><div class="hotspot-tooltip"><strong>Wireless Access Point</strong>Broadcasts the lab's networks, each pinned to its own VLAN.</div></div>
-        <div class="hotspot below hs3" tabindex="0"><span class="hotspot-dot">3</span><div class="hotspot-tooltip"><strong>Display</strong>Wall display for network security monitoring and Home Assistant.</div></div>
-        <div class="hotspot hs4" tabindex="0"><span class="hotspot-dot">4</span><div class="hotspot-tooltip"><strong>Raspberry Pi 4</strong>Runs Nocturne Connector, driving the Spotify Car Thing.</div></div>
-        <div class="hotspot hs5" tabindex="0"><span class="hotspot-dot">5</span><div class="hotspot-tooltip"><strong>Patch Panel</strong>A neat way to organise network cables and keep every run easy to get at.</div></div>
-        <div class="hotspot hs6" tabindex="0"><span class="hotspot-dot">6</span><div class="hotspot-tooltip"><strong>PoE Switch</strong>Managed switching with VLAN tagging; powers the access point over its data line.</div></div>
-        <div class="hotspot hs7" tabindex="0"><span class="hotspot-dot">7</span><div class="hotspot-tooltip"><strong>Spotify Car Thing</strong>Media controller running Nocturne, open source firmware on salvaged hardware.</div></div>
-        <div class="hotspot hs8" tabindex="0"><span class="hotspot-dot">8</span><div class="hotspot-tooltip"><strong>Mini PC | Proxmox</strong>Hosts this website and most of the lab services. Compute and security stay on separate machines.</div></div>
-        <div class="hotspot hs9" tabindex="0"><span class="hotspot-dot">9</span><div class="hotspot-tooltip"><strong>Hue Hub</strong>Bridges lighting and other smart devices, tied into Home Assistant automations.</div></div>
-        <div class="hotspot hs10" tabindex="0"><span class="hotspot-dot hotspot-star">10</span><div class="hotspot-tooltip"><strong>OPNsense Firewall | Proxmox</strong>The piece that started all of this. VLAN routing, firewall policy, DNS, DHCP and WireGuard.</div></div>
-        <div class="hotspot hs11" tabindex="0"><span class="hotspot-dot">11</span><div class="hotspot-tooltip"><strong>NAS Storage</strong>Nextcloud storage replacing OneDrive, photo library, Minecraft server data and backups.</div></div>
-        <div class="hotspot hs12" tabindex="0"><span class="hotspot-dot">12</span><div class="hotspot-tooltip"><strong>PDU</strong>Distributes power to the rack with per-outlet switching and monitoring.</div></div>
-      </div>
-    </section>
 
     <section class="homelab-services-column" aria-labelledby="services-heading">
       <div class="section-heading compact-heading services-heading">
@@ -157,6 +159,7 @@ require __DIR__ . '/includes/header.php';
         </details>
       </div>
     </section>
+    </div>
   </div>
 </main>
 

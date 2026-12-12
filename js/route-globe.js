@@ -1,632 +1,376 @@
+// No map image, canvas context or animation frame until someone opts in.
 (function () {
-  var overlay = document.getElementById('route-intro');
-  var routeCanvas = document.getElementById('route-canvas');
-  var stage = document.getElementById('route-stage');
-  var dataEl = document.getElementById('route-data');
-  if (!overlay || !routeCanvas || !stage || !dataEl) return;
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const dialog = $('journey');
+  if (!dialog || !window.hmaxRoute) return;
+  const { COLOS, home, homeKm, visitorScale, homeScale, tiles, clamp, seg, rad, angularDistance, slerpPoint } = window.hmaxRoute;
+  const data = JSON.parse($('route-data').textContent);
+  const visitor = Number.isFinite(data.lat) && Number.isFinite(data.lon) ? data : null;
+  const pair = COLOS[data.cfColo];
+  const edge = pair ? { lat: pair[0], lon: pair[1] } : null;
+  const originLabel = data.vpn ? 'Possible VPN exit' : 'Your network';
+  const edgeLabel = 'Cloudflare' + (data.cfColo ? ' · ' + data.cfColo : '');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = dialog.querySelector('.journey-map');
+  const caption = dialog.querySelector('.journey-caption');
+  const end = dialog.querySelector('.journey-end');
+  const photo = end.querySelector('img');
+  const auto = $('journey-auto');
+  const skip = $('journey-skip');
+  const earth = $('journey-earth');
+  const track = $('journey-track');
+  const ctx = track.getContext('2d');
+  const close = $('journey-close');
+  const replay = $('journey-replay');
+  const journeyPath = end.querySelector('.journey-path');
+  let frame, renderer, active = false, started, lastStep = -1;
+  let w, h, cx, cy, size, dpr, zoom, finish, wide;
+  let lastFocus;
+  const green = '#87ffc7', amber = '#ffce82', blue = '#88ccff';
 
-  function signalIntroComplete() {
-    if (window.__hmaxIntroDone) return;
-    window.__hmaxIntroDone = true;
-    try { window.dispatchEvent(new CustomEvent('hmax:intro-complete')); } catch (e) {}
-  }
-
-  // Keep the full-screen overlay visible from first paint so the underlying
-  // page never flashes through while WebGL and the Earth texture initialize.
-  overlay.style.visibility = 'visible';
-  overlay.style.opacity = '1';
-  stage.textContent = 'Preparing route visualization...';
-
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    overlay.remove();
-    signalIntroComplete();
-    return;
-  }
-
-  var data = {};
-  try { data = JSON.parse(dataEl.textContent || '{}'); } catch (e) {}
-
-  var ctx = routeCanvas.getContext('2d');
-  if (!ctx) { overlay.remove(); signalIntroComplete(); return; }
-
-  var isMobileLike = !!(window.matchMedia && window.matchMedia('(max-width: 700px), (hover: none), (pointer: coarse)').matches);
-
-  // Earth and its blue atmospheric rim live on ONE WebGL canvas. Previously
-  // the rim was drawn on the separate label canvas; iOS visual-viewport
-  // resizing could make the two composited layers drift apart.
-  var globeCanvas = document.createElement('canvas');
-  globeCanvas.setAttribute('aria-hidden', 'true');
-  globeCanvas.style.position = 'absolute';
-  globeCanvas.style.inset = '0';
-  globeCanvas.style.width = '100%';
-  globeCanvas.style.height = '100%';
-  globeCanvas.style.pointerEvents = 'none';
-  globeCanvas.style.zIndex = '0';
-  globeCanvas.style.visibility = 'hidden';
-  routeCanvas.style.position = 'absolute';
-  routeCanvas.style.inset = '0';
-  routeCanvas.style.width = '100%';
-  routeCanvas.style.height = '100%';
-  routeCanvas.style.zIndex = '1';
-  routeCanvas.style.pointerEvents = 'none';
-  routeCanvas.style.visibility = 'hidden';
-  overlay.insertBefore(globeCanvas, routeCanvas);
-
-  var gl = globeCanvas.getContext('webgl', {
-    alpha: true,
-    antialias: !isMobileLike,
-    premultipliedAlpha: false,
-    preserveDrawingBuffer: false
-  });
-  if (!gl) { overlay.remove(); signalIntroComplete(); return; }
-
-  var W = 0, H = 0, cx = 0, cy = 0, baseR = 0;
-  var dpr = Math.min(window.devicePixelRatio || 1, isMobileLike ? 1.5 : 2);
-  var started = 0;
-  var duration = 4700;
-  var warmupDelay = 50;
-  var textureWaitMax = isMobileLike ? 3000 : 1200;
-  var introStarted = false;
-  var warmupReady = false;
-  var textureSettled = false;
-  var warmupTimer = null;
-  var textureFallbackTimer = null;
-  var visitorRegionMiles = 50;
-  var homeRegionMiles = 200;
-
-  var hasVisitor = data.lat !== null && data.lat !== '' && data.lon !== null && data.lon !== '';
-  var visitor = {
-    lat: hasVisitor ? Number(data.lat) : 0,
-    lon: hasVisitor ? Number(data.lon) : -35
-  };
-  if (!isFinite(visitor.lat)) visitor.lat = 0;
-  if (!isFinite(visitor.lon)) visitor.lon = -35;
-
-  // Deliberately generalized northern New Hampshire destination. The center
-  // is intentionally displaced from the real origin; the visualization ends
-  // on a broad ~200 mile region rather than a rack/address-level point.
-  var home = { lat: 44.47, lon: -71.57 };
-
-  var COLOS = {
-    EWR:[40.6895,-74.1745], BOS:[42.3656,-71.0096], IAD:[38.9531,-77.4565], JFK:[40.6413,-73.7781],
-    ATL:[33.6407,-84.4277], ORD:[41.9742,-87.9073], DFW:[32.8998,-97.0403], DEN:[39.8561,-104.6737],
-    LAX:[33.9416,-118.4085], SFO:[37.6213,-122.3790], SEA:[47.4502,-122.3088], PHX:[33.4342,-112.0116],
-    MIA:[25.7959,-80.2870], YYZ:[43.6777,-79.6248], YUL:[45.4706,-73.7408], YVR:[49.1947,-123.1792],
-    MEX:[19.4361,-99.0719], LIM:[-12.0219,-77.1143], BOG:[4.7016,-74.1469], GRU:[-23.4356,-46.4731],
-    GIG:[-22.8090,-43.2506], SCL:[-33.3929,-70.7858], EZE:[-34.8222,-58.5358],
-    LHR:[51.4700,-0.4543], LGW:[51.1537,-0.1821], AMS:[52.3105,4.7683], FRA:[50.0379,8.5622],
-    CDG:[49.0097,2.5479], MAD:[40.4983,-3.5676], MXP:[45.6306,8.7281], FCO:[41.8003,12.2389],
-    WAW:[52.1672,20.9679], ARN:[59.6519,17.9186], HEL:[60.3172,24.9633], DUB:[53.4213,-6.2701],
-    ZRH:[47.4581,8.5555], VIE:[48.1103,16.5697], IST:[41.2753,28.7519],
-    DXB:[25.2532,55.3657], DOH:[25.2731,51.6081], JNB:[-26.1337,28.2420], CPT:[-33.9700,18.5972],
-    NRT:[35.7720,140.3929], HND:[35.5494,139.7798], ICN:[37.4602,126.4407], HKG:[22.3080,113.9185],
-    SIN:[1.3644,103.9915], BKK:[13.6900,100.7501], BOM:[19.0896,72.8656], DEL:[28.5562,77.1000],
-    SYD:[-33.9399,151.1753], MEL:[-37.6690,144.8410], AKL:[-37.0082,174.7850]
-  };
-  var cfCode = String(data.cfColo || '').toUpperCase();
-  var cfPair = COLOS[cfCode] || null;
-  var cloud = cfPair ? { lat: cfPair[0], lon: cfPair[1] } : null;
-
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function ease(t) { return t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
-  function seg(t, a, b) { return ease(clamp((t-a)/(b-a), 0, 1)); }
-  function rad(v) { return v * Math.PI / 180; }
-  function deg(v) { return v * 180 / Math.PI; }
-
-  function toVec(p) {
-    var la=rad(p.lat), lo=rad(p.lon), c=Math.cos(la);
-    return [c*Math.cos(lo), c*Math.sin(lo), Math.sin(la)];
-  }
-  function norm(v) {
-    var m=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]) || 1;
-    return [v[0]/m,v[1]/m,v[2]/m];
-  }
-  function dot(a,b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
-  function cross(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
-  function fromVec(v) {
-    v=norm(v);
-    return {lat:deg(Math.asin(clamp(v[2],-1,1))),lon:deg(Math.atan2(v[1],v[0]))};
-  }
-  function angularDistance(a,b) {
-    return Math.acos(clamp(dot(toVec(a),toVec(b)),-1,1)) * 180 / Math.PI;
-  }
-  function slerpPoint(a,b,t) {
-    var va=toVec(a), vb=toVec(b), d=clamp(dot(va,vb),-1,1);
-    if (d>.9995) {
-      return fromVec([va[0]+(vb[0]-va[0])*t,va[1]+(vb[1]-va[1])*t,va[2]+(vb[2]-va[2])*t]);
-    }
-    if (d<-.9995) {
-      var helper=Math.abs(va[2])<.9?[0,0,1]:[0,1,0];
-      var axis=norm(cross(va,helper));
-      var ang=Math.PI*t,c=Math.cos(ang),s=Math.sin(ang);
-      var axv=cross(axis,va),adv=dot(axis,va)*(1-c);
-      return fromVec([
-        va[0]*c+axv[0]*s+axis[0]*adv,
-        va[1]*c+axv[1]*s+axis[1]*adv,
-        va[2]*c+axv[2]*s+axis[2]*adv
-      ]);
-    }
-    var omega=Math.acos(d), so=Math.sin(omega);
-    var s0=Math.sin((1-t)*omega)/so, s1=Math.sin(t*omega)/so;
-    return fromVec([va[0]*s0+vb[0]*s1,va[1]*s0+vb[1]*s1,va[2]*s0+vb[2]*s1]);
-  }
-
-  function compile(type, source) {
-    var shader=gl.createShader(type);
-    gl.shaderSource(shader,source);
-    gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)||'shader compile failed');
-    return shader;
-  }
-
-  var vertexSrc='attribute vec2 a_pos;void main(){gl_Position=vec4(a_pos,0.0,1.0);}';
-  var fragmentSrc=[
-    'precision mediump float;',
-    'uniform sampler2D u_tex;',
-    'uniform sampler2D u_regionTex;',
-    'uniform vec4 u_regionBounds;',
-    'uniform float u_regionReady;',
-    'uniform float u_regionMix;',
-    'uniform sampler2D u_homeRegionTex;',
-    'uniform vec4 u_homeRegionBounds;',
-    'uniform float u_homeRegionReady;',
-    'uniform float u_homeRegionMix;',
-    'uniform vec2 u_centerPx;',
-    'uniform float u_radius;',
-    'uniform float u_centerLat;',
-    'uniform float u_centerLon;',
-    'uniform float u_ready;',
-    'const float PI=3.141592653589793;',
+  // The base and all four overlapping levels share a single orthographic
+  // projection. Fade the outer quarter of each tile spatially and fade the
+  // whole level in time and scale. No hard texture switch at the rim.
+  const vertex = 'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}';
+  const fragment = [
+    'precision highp float;',
+    'uniform vec2 center, aim;',
+    'uniform float radius, ready;',
+    'uniform sampler2D world,near1,near2,far1,far2;',
+    'uniform vec4 box1,box2,box3,box4,weights;',
+    'vec3 layer(vec3 base, sampler2D atlas, vec2 point, vec4 box, float weight) {',
+    '  vec2 uv=(point-box.xy)/box.zw;',
+    '  vec2 border=min(uv,1.0-uv);',
+    '  vec2 feather=smoothstep(vec2(0.0),vec2(0.23),border);',
+    '  return mix(base,texture2D(atlas,uv).rgb,weight*feather.x*feather.y);',
+    '}',
     'void main(){',
-    'vec2 p=(gl_FragCoord.xy-u_centerPx)/u_radius;',
-    'float r2=dot(p,p);if(r2>1.0)discard;',
-    'float rr=sqrt(r2);float z=sqrt(max(0.0,1.0-r2));',
-    'float slon=sin(u_centerLon),clon=cos(u_centerLon);',
-    'float slat=sin(u_centerLat),clat=cos(u_centerLat);',
-    'vec3 east=vec3(-slon,clon,0.0);',
-    'vec3 north=vec3(-slat*clon,-slat*slon,clat);',
-    'vec3 forward=vec3(clat*clon,clat*slon,slat);',
-    'vec3 world=normalize(p.x*east+p.y*north+z*forward);',
-    'float lat=asin(clamp(world.z,-1.0,1.0));float lon=atan(world.y,world.x);',
-    'vec2 uv=vec2((lon+PI)/(2.0*PI),(lat+PI/2.0)/PI);',
-    'vec3 base=u_ready>.5?texture2D(u_tex,uv).rgb:mix(vec3(.01,.055,.12),vec3(.02,.15,.28),z);',
-    'if(u_regionReady>.5&&lon>=u_regionBounds.x&&lon<=u_regionBounds.z&&lat>=u_regionBounds.y&&lat<=u_regionBounds.w){',
-    'vec2 ruv=vec2((lon-u_regionBounds.x)/(u_regionBounds.z-u_regionBounds.x),(lat-u_regionBounds.y)/(u_regionBounds.w-u_regionBounds.y));',
-    'float edge=min(min(ruv.x,1.0-ruv.x),min(ruv.y,1.0-ruv.y));',
-    'float blend=smoothstep(.03,.30,edge);',
-    'base=mix(base,texture2D(u_regionTex,ruv).rgb,blend*u_regionMix);',
-    '}',
-    'if(u_homeRegionReady>.5&&lon>=u_homeRegionBounds.x&&lon<=u_homeRegionBounds.z&&lat>=u_homeRegionBounds.y&&lat<=u_homeRegionBounds.w){',
-    'vec2 huv=vec2((lon-u_homeRegionBounds.x)/(u_homeRegionBounds.z-u_homeRegionBounds.x),(lat-u_homeRegionBounds.y)/(u_homeRegionBounds.w-u_homeRegionBounds.y));',
-    'float hedge=min(min(huv.x,1.0-huv.x),min(huv.y,1.0-huv.y));',
-    'float hblend=smoothstep(.03,.30,hedge);',
-    'base=mix(base,texture2D(u_homeRegionTex,huv).rgb,hblend*u_homeRegionMix);',
-    '}',
-    'vec3 lightDir=normalize(vec3(-.35,.42,.84));',
-    'float lit=.58+.42*max(0.0,dot(normalize(vec3(p.x,p.y,z)),lightDir));',
-    'float limb=.72+.28*z;vec3 color=base*lit*limb;',
-    'color+=vec3(.015,.07,.14)*(1.0-z)*.35;',
-    'float rim=smoothstep(.955,.997,rr);',
-    'color+=vec3(.12,.55,1.0)*rim*.72;',
-    'float alpha=1.0-smoothstep(.9975,1.0,rr);',
-    'gl_FragColor=vec4(color,alpha);}'
-  ].join('');
+    '  vec2 p=(gl_FragCoord.xy-center)/radius;',
+    '  float r=length(p);',
+    '  if(r>1.0) discard;',
+    '  float z=sqrt(max(0.0,1.0-r*r));',
+    '  vec2 s=sin(aim), c=cos(aim);',
+    '  vec3 east=vec3(-s.x,c.x,0.0);',
+    '  vec3 north=vec3(-s.y*c.x,-s.y*s.x,c.y);',
+    '  vec3 forward=vec3(c.y*c.x,c.y*s.x,s.y);',
+    '  vec3 v=normalize(p.x*east+p.y*north+z*forward);',
+    '  vec2 ll=degrees(vec2(atan(v.y,v.x),asin(clamp(v.z,-1.0,1.0))));',
+    '  vec2 uv=ll/vec2(360.0,180.0)+0.5;',
+    '  vec3 base=mix(vec3(.018,.105,.19),texture2D(world,uv).rgb,ready);',
+    '  base=layer(base,near1,ll,box1,weights.x);',
+    '  base=layer(base,near2,ll,box2,weights.y);',
+    '  base=layer(base,far1,ll,box3,weights.z);',
+    '  base=layer(base,far2,ll,box4,weights.w);',
+    '  float lit=.63+.37*max(0.,dot(vec3(p,z),normalize(vec3(-.35,.42,.84))));',
+    '  vec3 col=base*lit*(.74+.26*z)+vec3(.01,.055,.12)*(1.-z);',
+    '  col+=vec3(.1,.48,.93)*.78*smoothstep(.95,.999,r);',
+    '  gl_FragColor=vec4(col,1.-smoothstep(.996,1.,r));',
+    '}'
+  ].join('\n');
 
-  var program;
-  try {
-    program=gl.createProgram();
-    gl.attachShader(program,compile(gl.VERTEX_SHADER,vertexSrc));
-    gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragmentSrc));
-    gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)||'program link failed');
-    gl.useProgram(program);
-  } catch (e) { overlay.remove(); signalIntroComplete(); return; }
-
-  var quad=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,quad);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-  var aPos=gl.getAttribLocation(program,'a_pos');
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
-
-  var uCenterPx=gl.getUniformLocation(program,'u_centerPx');
-  var uRadius=gl.getUniformLocation(program,'u_radius');
-  var uCenterLat=gl.getUniformLocation(program,'u_centerLat');
-  var uCenterLon=gl.getUniformLocation(program,'u_centerLon');
-  var uReady=gl.getUniformLocation(program,'u_ready');
-  var uTex=gl.getUniformLocation(program,'u_tex');
-  var uRegionTex=gl.getUniformLocation(program,'u_regionTex');
-  var uRegionBounds=gl.getUniformLocation(program,'u_regionBounds');
-  var uRegionReady=gl.getUniformLocation(program,'u_regionReady');
-  var uRegionMix=gl.getUniformLocation(program,'u_regionMix');
-  var uHomeRegionTex=gl.getUniformLocation(program,'u_homeRegionTex');
-  var uHomeRegionBounds=gl.getUniformLocation(program,'u_homeRegionBounds');
-  var uHomeRegionReady=gl.getUniformLocation(program,'u_homeRegionReady');
-  var uHomeRegionMix=gl.getUniformLocation(program,'u_homeRegionMix');
-
-  var texture=gl.createTexture();
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([4,22,43,255]));
-  gl.uniform1i(uTex,0);
-
-  var regionTexture=gl.createTexture();
-  gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D,regionTexture);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([4,22,43,255]));
-  gl.uniform1i(uRegionTex,1);
-  gl.uniform1f(uRegionReady,0);
-  gl.uniform1f(uRegionMix,0);
-
-  var homeRegionTexture=gl.createTexture();
-  gl.activeTexture(gl.TEXTURE2);
-  gl.bindTexture(gl.TEXTURE_2D,homeRegionTexture);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([4,22,43,255]));
-  gl.uniform1i(uHomeRegionTex,2);
-  gl.uniform1f(uHomeRegionReady,0);
-  gl.uniform1f(uHomeRegionMix,0);
-
-  var regionTextureReady=false;
-  var regionBounds=null;
-  var homeRegionTextureReady=false;
-  var homeRegionBounds=null;
-
-  var textureReady=false;
-  var maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
-  var mobileTexture='/images/earth-mobile-2048.jpg';
-  var fallbackTexture='https://upload.wikimedia.org/wikipedia/commons/archive/9/91/20170416020821%21Land_shallow_topo_2048.jpg';
-  var textureUrl=isMobileLike
-    ? mobileTexture
-    : (maxTexture>=8192 && window.innerWidth>900
-      ? 'https://upload.wikimedia.org/wikipedia/commons/d/d6/Nasa_land_ocean_ice_8192.jpg'
-      : (maxTexture>=4096
-        ? 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Nasa_land_ocean_ice_8192.jpg/4096px-Nasa_land_ocean_ice_8192.jpg'
-        : fallbackTexture));
-
-  function maybeBeginIntro(){
-    if(introStarted || !warmupReady || !textureSettled)return;
-    if(!textureReady){
-      // A failed texture should never produce a broken blue-ball intro.
-      overlay.classList.add('done');
-      setTimeout(function(){ cleanup(); overlay.remove(); },420);
-      return;
+  function makeRenderer() {
+    const gl = earth.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    const buffer = gl.createBuffer();
+    const layers = [];
+    let alive = true;
+    function destroy() {
+      alive = false;
+      for (const layer of layers) {
+        if (layer.image) layer.image.onload = layer.image.onerror = null;
+        gl.deleteTexture(layer.tex);
+      }
+      gl.deleteBuffer(buffer);
+      gl.useProgram(null);
+      gl.deleteProgram(program);
     }
-    introStarted=true;
-    started=performance.now();
-    globeCanvas.style.visibility='visible';
-    routeCanvas.style.visibility='visible';
-    requestAnimationFrame(tick);
-  }
-
-  function settleTexture(){
-    textureSettled=true;
-    maybeBeginIntro();
-  }
-
-  var img=new Image();
-  img.crossOrigin='anonymous';
-  img.decoding='async';
-  img.onload=function(){
-    try{
-      gl.bindTexture(gl.TEXTURE_2D,texture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-      textureReady=true;
-    }catch(e){}
-    if(textureFallbackTimer){ clearTimeout(textureFallbackTimer); textureFallbackTimer=null; }
-    settleTexture();
-  };
-  img.onerror=function(){
-    if(textureUrl!==fallbackTexture){
-      textureUrl=fallbackTexture;
-      img.src=textureUrl;
-      return;
+    function compile(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      const ok = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+      if (ok) gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+      if (!ok) throw new Error('Globe shader unavailable');
     }
-    settleTexture();
-  };
-  img.src=textureUrl;
-
-  function makeRegionBounds(lat,lon,span){
-    var centerLat=Math.round(lat*4)/4;
-    var centerLon=Math.round(lon*4)/4;
-    var half=span/2;
-    return {
-      centerLat:centerLat,
-      centerLon:centerLon,
-      minLon:Math.max(-179.9,centerLon-half),
-      minLat:Math.max(-89.9,centerLat-half),
-      maxLon:Math.min(179.9,centerLon+half),
-      maxLat:Math.min(89.9,centerLat+half)
-    };
-  }
-
-  function loadRegionTexture(targetTexture,unit,bounds,span,size,onReady){
-    var regionImg=new Image();
-    regionImg.decoding='async';
-    regionImg.onload=function(){
-      try{
-        gl.activeTexture(unit);
-        gl.bindTexture(gl.TEXTURE_2D,targetTexture);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,regionImg);
-        onReady();
-      }catch(e){}
-    };
-    regionImg.src='/partials/earth-region?lat='+encodeURIComponent(bounds.centerLat)+
-      '&lon='+encodeURIComponent(bounds.centerLon)+
-      '&span='+encodeURIComponent(span)+
-      '&size='+encodeURIComponent(size);
-  }
-
-  if(isMobileLike){
-    // Tight high-detail crop for the ~50 mi visitor close-up.
-    if(hasVisitor&&Math.abs(visitor.lon)<178&&Math.abs(visitor.lat)<88){
-      var visitorRegionSpan=2.2;
-      var visitorRegionSize=2048;
-      regionBounds=makeRegionBounds(visitor.lat,visitor.lon,visitorRegionSpan);
-      loadRegionTexture(regionTexture,gl.TEXTURE1,regionBounds,visitorRegionSpan,visitorRegionSize,function(){
-        regionTextureReady=true;
+    const uniforms = {};
+    try {
+      compile(gl.VERTEX_SHADER, vertex);
+      compile(gl.FRAGMENT_SHADER, fragment);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Globe program unavailable');
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(program, 'a');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      for (const name of ['center','aim','radius','ready','weights','box1','box2','box3','box4']) {
+        uniforms[name] = gl.getUniformLocation(program, name);
+      }
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      ['world','near1','near2','far1','far2'].forEach((name,i) => {
+        const tex = gl.createTexture();
+        layers.push({ tex, loaded: Infinity });
+        gl.activeTexture(gl.TEXTURE0+i);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(gl.getUniformLocation(program, name), i);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([5,24,45,255]));
+        if (i) gl.uniform4f(uniforms['box'+i], 0,0,1,1);
       });
+    } catch (_) { destroy(); return null; }
+    function load(i, spec) {
+      const l = layers[i];
+      if (l.url === spec?.url) return;
+      if (l.image) l.image.onload = l.image.onerror = null;
+      l.loaded = Infinity;
+      l.url = spec?.url;
+      if (!spec) return;
+      const img = l.image = new Image();
+      img.onload = () => {
+        if (!alive || img !== l.image) return;
+        gl.activeTexture(gl.TEXTURE0+i);
+        gl.bindTexture(gl.TEXTURE_2D, l.tex);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+        if (!(img.width & (img.width-1)) && !(img.height & (img.height-1))) {
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        }
+        if (spec.bounds) gl.uniform4fv(uniforms['box'+i],spec.bounds);
+        l.loaded = performance.now();
+        l.image = null;
+      };
+      img.onerror = () => { l.image = null; };
+      img.src = spec.url;
     }
-
-    // Broader crop for the generalized ~200 mi origin close-up.
-    var homeRegionSpan=9.0;
-    var homeRegionSize=2048;
-    homeRegionBounds=makeRegionBounds(home.lat,home.lon,homeRegionSpan);
-    loadRegionTexture(homeRegionTexture,gl.TEXTURE2,homeRegionBounds,homeRegionSpan,homeRegionSize,function(){
-      homeRegionTextureReady=true;
-    });
+    function detail() {
+      const near = tiles(visitor,w,h,zoom);
+      const far = tiles(home,w,h,finish);
+      load(1,near[0]); load(2,near[1]);
+      load(3,far[0]); load(4,far[1]);
+    }
+    load(0, { url: '/images/earth-mobile-2048.jpg' });
+    detail();
+    function draw(center, radius, t, now) {
+      gl.viewport(0,0,earth.width,earth.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(uniforms.center,cx*dpr,(h-cy)*dpr);
+      gl.uniform2f(uniforms.aim,rad(center.lon),rad(center.lat));
+      gl.uniform1f(uniforms.radius,radius*dpr);
+      const fade = i => seg(now-layers[i].loaded,0,420);
+      gl.uniform1f(uniforms.ready,fade(0));
+      const near = 1-seg(t,2.6,3.55);
+      const far = seg(t,5.9,7.25);
+      gl.uniform4f(uniforms.weights,
+        fade(1)*near,fade(2)*near*seg(radius/zoom,.07,.48),
+        fade(3)*far,fade(4)*far*seg(radius/finish,.07,.6));
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+    return { draw, destroy, detail, baseReady: () => layers[0].loaded !== Infinity };
   }
 
-  function resize(){
-    var r=overlay.getBoundingClientRect();
-    W=Math.max(1,Math.round(r.width));
-    H=Math.max(1,Math.round(r.height));
-    dpr=Math.min(window.devicePixelRatio||1,isMobileLike?2:2);
-    globeCanvas.width=Math.round(W*dpr);
-    globeCanvas.height=Math.round(H*dpr);
-    routeCanvas.width=Math.round(W*dpr);
-    routeCanvas.height=Math.round(H*dpr);
+  function resize() {
+    if (!active) return;
+    w = stage.clientWidth; h = stage.clientHeight;
+    cx = w*.5; cy = h*(h < 540 ? .425 : .43);
+    size = Math.min(w,h);
+    dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3700000 / Math.max(1,w*h)));
+    for (const canvas of [earth,track]) {
+      canvas.width = Math.round(w*dpr);
+      canvas.height = Math.round(h*dpr);
+    }
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    gl.viewport(0,0,globeCanvas.width,globeCanvas.height);
-    cx=W/2;
-    cy=H/2-Math.min(16,H*.02);
-    baseR=Math.min(W,H)*(W<640?.29:.25);
+    wide = size*.32;
+    zoom = visitor ? visitorScale(w,h,data) : wide;
+    finish = homeScale(w,h);
+    renderer?.detail();
   }
-  resize();
-  window.addEventListener('resize',resize,{passive:true});
-  if(window.visualViewport) window.visualViewport.addEventListener('resize',resize,{passive:true});
-  var ro=null;
-  if(window.ResizeObserver){ ro=new ResizeObserver(resize); ro.observe(overlay); }
 
-  // Give WebGL/canvas setup a small head start. On mobile, wait briefly for
-  // the texture upload too so the first visit is not dependent on browser cache.
-  warmupTimer=setTimeout(function(){
-    warmupReady=true;
-    maybeBeginIntro();
-  },warmupDelay);
-  textureFallbackTimer=setTimeout(function(){
-    if(!textureReady) settleTexture();
-  },textureWaitMax);
-
-  function project(p,center,radius){
-    var la=rad(p.lat),lo=rad(p.lon),cla=rad(center.lat),clo=rad(center.lon),dl=lo-clo;
-    var cosc=Math.sin(cla)*Math.sin(la)+Math.cos(cla)*Math.cos(la)*Math.cos(dl);
+  function project(point, center, radius) {
+    const a=rad(point.lat), b=rad(center.lat), d=rad(point.lon-center.lon);
     return {
-      x:cx+radius*Math.cos(la)*Math.sin(dl),
-      y:cy-radius*(Math.cos(cla)*Math.sin(la)-Math.sin(cla)*Math.cos(la)*Math.cos(dl)),
-      visible:cosc>=0
+      x: cx+radius*Math.cos(a)*Math.sin(d),
+      y: cy-radius*(Math.cos(b)*Math.sin(a)-Math.sin(b)*Math.cos(a)*Math.cos(d)),
+      visible: Math.sin(b)*Math.sin(a)+Math.cos(b)*Math.cos(a)*Math.cos(d)>=0
     };
   }
-
-  function renderEarth(center,radius,visitorMix,homeMix){
-    gl.useProgram(program);
-    gl.clearColor(0,0,0,0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(uCenterPx,cx*dpr,(H-cy)*dpr);
-    gl.uniform1f(uRadius,radius*dpr);
-    gl.uniform1f(uCenterLat,rad(center.lat));
-    gl.uniform1f(uCenterLon,rad(center.lon));
-    gl.uniform1f(uReady,textureReady?1:0);
-
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D,texture);
-    gl.uniform1i(uTex,0);
-
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D,regionTexture);
-    gl.uniform1i(uRegionTex,1);
-    if(regionTextureReady&&regionBounds){
-      gl.uniform4f(uRegionBounds,rad(regionBounds.minLon),rad(regionBounds.minLat),rad(regionBounds.maxLon),rad(regionBounds.maxLat));
-      gl.uniform1f(uRegionReady,1);
-      gl.uniform1f(uRegionMix,clamp(visitorMix,0,1));
-    }else{
-      gl.uniform4f(uRegionBounds,0,0,0,0);
-      gl.uniform1f(uRegionReady,0);
-      gl.uniform1f(uRegionMix,0);
-    }
-
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D,homeRegionTexture);
-    gl.uniform1i(uHomeRegionTex,2);
-    if(homeRegionTextureReady&&homeRegionBounds){
-      gl.uniform4f(uHomeRegionBounds,rad(homeRegionBounds.minLon),rad(homeRegionBounds.minLat),rad(homeRegionBounds.maxLon),rad(homeRegionBounds.maxLat));
-      gl.uniform1f(uHomeRegionReady,1);
-      gl.uniform1f(uHomeRegionMix,clamp(homeMix,0,1));
-    }else{
-      gl.uniform4f(uHomeRegionBounds,0,0,0,0);
-      gl.uniform1f(uHomeRegionReady,0);
-      gl.uniform1f(uHomeRegionMix,0);
-    }
-
-    gl.drawArrays(gl.TRIANGLES,0,6);
+  function circle(p, r, color, fill) {
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    if (fill) { ctx.fillStyle=color; ctx.fill(); }
+    else { ctx.lineWidth=1.6; ctx.strokeStyle=color; ctx.stroke(); }
   }
-
-  function drawNode(p,center,radius,label,sub,color,pulse){
-    var q=project(p,center,radius); if(!q.visible)return;
-    ctx.save();
-    ctx.shadowBlur=18+pulse*9;ctx.shadowColor=color;ctx.fillStyle=color;
-    ctx.beginPath();ctx.arc(q.x,q.y,5+pulse*2.2,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;ctx.textAlign='center';ctx.fillStyle='#fff';
-    ctx.font='700 11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText(label,q.x,q.y-17);
-    if(sub){ctx.fillStyle='rgba(225,237,250,.72)';ctx.font='500 9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText(sub,q.x,q.y+24);}
-    ctx.restore();
+  function pin(p, color, t) {
+    if (!p || !p.visible) return;
+    circle(p,13,color+'39',true);
+    circle(p,5,color,true);
+    circle(p,6,'#ffffff',false);
+    ctx.globalAlpha = 1-(t%1);
+    circle(p,10+(t%1)*16,color,false);
+    ctx.globalAlpha = 1;
   }
-
-  function drawRegion(p,center,radius,miles,color,alpha,label,sub){
-    var q=project(p,center,radius); if(!q.visible)return;
-    var earthRadiusMiles=3958.8;
-    var ringRadius=Math.max(10,radius*Math.sin(miles/earthRadiusMiles));
-    ctx.save();
-    ctx.globalAlpha=clamp(alpha,0,1);
-    ctx.fillStyle=color.replace('1)', '.10)');
-    ctx.strokeStyle=color;
-    ctx.lineWidth=1.7;
-    ctx.setLineDash([6,5]);
-    ctx.shadowBlur=18;
-    ctx.shadowColor=color;
-    ctx.beginPath();
-    ctx.arc(q.x,q.y,ringRadius,0,Math.PI*2);
-    ctx.fill();
-    ctx.stroke();
+  function region(radius, km, color, opacity) {
+    if (!km || !opacity) return;
+    const r=radius*Math.sin(km/6371);
+    ctx.globalAlpha=opacity;
+    circle({x:cx,y:cy},r,color+'28',true);
+    ctx.setLineDash([5,5]);
+    circle({x:cx,y:cy},r,color,false);
     ctx.setLineDash([]);
-    ctx.shadowBlur=0;
-    ctx.textAlign='center';
-    ctx.fillStyle='#fff';
-    ctx.font='700 11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
-    ctx.fillText(label,q.x,q.y-ringRadius-12);
-    if(sub){
-      ctx.fillStyle='rgba(225,237,250,.78)';
-      ctx.font='500 9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
-      ctx.fillText(sub,q.x,q.y+ringRadius+17);
+    ctx.globalAlpha=1;
+  }
+
+  // Keep a single contextual callout in the safe area. Even when two nodes
+  // project onto the same pixel, the two names never overwrite one another.
+  function label(point,text,color) {
+    if (!point?.visible || point.x<0 || point.x>w || point.y<0 || point.y>h) return;
+    ctx.font='600 13px system-ui, sans-serif';
+    const width = Math.ceil(ctx.measureText(text).width)+26;
+    const x = clamp(point.x-width/2,12,w-width-12);
+    const y = clamp(point.y-64,64,h-138);
+    ctx.fillStyle='#051223ec';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x,y,width,32,16);
+    else ctx.rect(x,y,width,32);
+    ctx.fill();
+    ctx.fillStyle=color; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(text,x+width/2,y+16);
+  }
+  function leg(from,to,u,center,radius,color) {
+    if (!from || !to || u <= 0) return;
+    let pen=false;
+    ctx.beginPath();
+    for (let i=0; i<=80; i++) {
+      const p=project(slerpPoint(from,to,u*i/80),center,radius);
+      if (p.visible) {
+        if (pen) ctx.lineTo(p.x,p.y);
+        else ctx.moveTo(p.x,p.y);
+      }
+      pen=p.visible;
     }
-    ctx.restore();
+    ctx.strokeStyle=color;
+    ctx.lineWidth=2.5; ctx.shadowBlur=10; ctx.shadowColor=color; ctx.stroke(); ctx.shadowBlur=0;
+    const packet=project(slerpPoint(from,to,u),center,radius);
+    if (packet.visible && u<1) circle(packet,4,'#fff',true);
   }
-
-  function scaleForRegionMiles(miles,targetPixels){
-    var earthRadiusMiles=3958.8;
-    var angular=Math.max(.0001,miles/earthRadiusMiles);
-    var pxPerBase=Math.max(1,baseR*Math.sin(angular));
-    return clamp(targetPixels/pxPerBase,1,34);
+  function step(n,title,detail) {
+    if (lastStep === n) return;
+    lastStep=n;
+    $('journey-step').textContent='0'+n+' / 03';
+    $('journey-label').textContent=title;
+    $('journey-detail').textContent=detail;
   }
-
-  function drawGreatCircle(a,b,progress,center,radius,color){
-    if(progress<=0)return;
-    var steps=72,upto=Math.max(1,Math.floor(steps*clamp(progress,0,1))),drawing=false;
-    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.15;ctx.shadowBlur=11;ctx.shadowColor=color;
-    for(var i=0;i<=upto;i++){
-      var p=slerpPoint(a,b,i/steps),q=project(p,center,radius);
-      if(q.visible){
-        if(!drawing){ctx.beginPath();ctx.moveTo(q.x,q.y);drawing=true;}else ctx.lineTo(q.x,q.y);
-      }else if(drawing){ctx.stroke();drawing=false;}
+  function zoomBetween(a,b,u) { return a*Math.pow(b/a,u); }
+  function animate(now) {
+    if (!active) return;
+    if (!started && (!renderer || renderer.baseReady() || now-opened > 1450)) started=now;
+    const t=started ? (now-started)/1000 : 0;
+    if (t>=8.65) { complete(); return; }
+    const first=visitor || edge || home;
+    const via=edge || first;
+    const a=seg(t,3.25,4.65), b=seg(t,5.05,6.72);
+    const firstLeg = Math.max(rad(angularDistance(first,via)),.05);
+    const secondLeg = Math.max(rad(angularDistance(via,home)),.09);
+    const nearView = Math.min(size*2.8,Math.max(wide,size*.29/firstLeg));
+    const farView = Math.min(size*2.2,Math.max(wide,size*.29/secondLeg));
+    const center = t < 5.05 ? slerpPoint(first,via,a) : slerpPoint(via,home,b);
+    let radius = zoomBetween(wide,Math.max(zoom,wide),seg(t,.18,1.82));
+    radius = zoomBetween(radius,nearView,seg(t,2.44,3.64));
+    radius = zoomBetween(radius,farView,seg(t,4.52,5.42));
+    radius = zoomBetween(radius,finish,seg(t,6.42,7.68));
+    ctx.clearRect(0,0,w,h);
+    if (renderer) renderer.draw(center,radius,t,now);
+    else {
+      // The route and the illustrated endpoints also work without WebGL.
+      circle({x:cx,y:cy},radius,'#0e3957',true);
+      for (let i=-80;i<=80;i+=20) {
+        for (let j=-180;j<180;j+=20) {
+          const p=project({lat:i,lon:j},center,radius);
+          if (p.visible) circle(p,1.5,'#79abce',true);
+        }
+      }
     }
-    if(drawing)ctx.stroke();ctx.restore();
-  }
-
-  function drawPacket(a,b,progress,center,radius,color){
-    if(progress<=0||progress>1)return;
-    var p=slerpPoint(a,b,clamp(progress,0,1)),q=project(p,center,radius);if(!q.visible)return;
-    ctx.save();ctx.fillStyle=color;ctx.shadowBlur=18;ctx.shadowColor=color;ctx.beginPath();ctx.arc(q.x,q.y,3.4,0,Math.PI*2);ctx.fill();ctx.restore();
-  }
-
-  function routeCenter(t){
-    if(!hasVisitor)return home;
-    if(cloud){
-      if(t<.66)return slerpPoint(visitor,cloud,seg(t,.36,.66));
-      return slerpPoint(cloud,home,seg(t,.64,.86));
+    const v=visitor && project(visitor,center,radius);
+    const c=edge && project(edge,center,radius);
+    const o=project(home,center,radius);
+    if (t<3.25 && visitor) region(radius,data.accuracyKm,green,1-seg(t,2.75,3.25));
+    if (t>=6.72) region(radius,homeKm,blue,seg(t,6.72,7.34));
+    if (edge) leg(visitor,edge,a,center,radius,green);
+    leg(edge || visitor,home,b,center,radius,blue);
+    if (t<6.2) pin(v,green,t);
+    if (t>3.25 && t<6.72) pin(c,amber,t);
+    if (t<3.34) {
+      step(1,visitor ? data.location : 'Network location unavailable',data.note);
+      label(v,originLabel,green);
+    } else if (t<5.32) {
+      step(2,edgeLabel,edge ? 'The edge code identifies an approximate Cloudflare region.' : 'This edge location is unmapped. No guessed pin is shown.');
+      label(c,'Cloudflare'+(data.cfColo ? ' · '+data.cfColo : ''),amber);
+    } else {
+      step(3,'My homelab in New England','The 200-mile circle keeps the server location private.');
+      if (t>6.82) label(o,'New England',blue);
     }
-    return slerpPoint(visitor,home,seg(t,.38,.86));
+    frame=requestAnimationFrame(animate);
   }
-
-  function cleanup(){
+  let opened;
+  function stop() {
+    active=false;
+    cancelAnimationFrame(frame);
+    renderer?.destroy(); renderer=null;
     window.removeEventListener('resize',resize);
-    if(window.visualViewport) window.visualViewport.removeEventListener('resize',resize);
-    if(ro) ro.disconnect();
-    if(warmupTimer)clearTimeout(warmupTimer);
-    if(textureFallbackTimer)clearTimeout(textureFallbackTimer);
   }
-
-  function tick(now){
-    var t=clamp((now-started)/duration,0,1);
-    var center=routeCenter(t);
-    var pullBack=seg(t,.06,.44),zoomHome=seg(t,.82,.98);
-    var visitorFocusScale=hasVisitor?scaleForRegionMiles(visitorRegionMiles,W<640?58:82):1.6;
-    var homeFocusScale=scaleForRegionMiles(homeRegionMiles,W<640?88:112);
-
-    // Interpolate multiplicatively instead of linearly. This keeps a 20x-30x
-    // close-up from collapsing into the world view in one visually abrupt jump.
-    var scale=Math.exp(Math.log(visitorFocusScale)*(1-pullBack));
-    if(zoomHome>0) scale=Math.exp(Math.log(homeFocusScale)*zoomHome);
-    var radius=baseR*scale;
-
-    var visitorDetailMix=hasVisitor ? (1-seg(t,.10,.50)) : 0;
-    var homeDetailMix=seg(t,.66,.98);
-    renderEarth(center,radius,visitorDetailMix,homeDetailMix);
-    ctx.clearRect(0,0,W,H);
-    var pulse=(Math.sin(now/160)+1)/2;
-
-    if(hasVisitor){
-      if(t<.32){
-        drawRegion(
-          visitor,center,radius,visitorRegionMiles,
-          'rgba(126,231,135,1)',
-          1-seg(t,.20,.32),
-          'YOUR NETWORK',
-          '≈50 mi IP region'
-        );
-      }else if(t<.67){
-        drawNode(visitor,center,radius,'YOUR NETWORK',data.city||'approximate IP location','#7ee787',pulse);
-      }
-      if(cloud){
-        var p1=seg(t,.28,.66),p2=seg(t,.64,.86);
-        drawGreatCircle(visitor,cloud,p1,center,radius,'rgba(126,231,135,.98)');
-        drawPacket(visitor,cloud,p1,center,radius,'#7ee787');
-        if(t>.39&&t<.76)drawNode(cloud,center,radius,'CLOUDFLARE',cfCode?'edge '+cfCode:'edge network','#a371f7',pulse);
-        drawGreatCircle(cloud,home,p2,center,radius,'rgba(88,166,255,.98)');
-        drawPacket(cloud,home,p2,center,radius,'#58a6ff');
-      }else{
-        var direct=seg(t,.33,.82);
-        drawGreatCircle(visitor,home,direct,center,radius,'rgba(88,166,255,.98)');
-        drawPacket(visitor,home,direct,center,radius,'#58a6ff');
-      }
-    }
-
-    if(t>.70){
-      drawRegion(
-        home,center,radius,homeRegionMiles,
-        'rgba(88,166,255,1)',
-        seg(t,.70,.90),
-        'HMAX.SPACE',
-        '≈200 mi origin region'
-      );
-    }
-
-    if(!hasVisitor)stage.textContent=t<.66?'Routing through Cloudflare':'Delivering to hmax.space';
-    else if(t<.18)stage.textContent='Your location';
-    else if(t<.44)stage.textContent='Routing to Cloudflare';
-    else if(t<.66)stage.textContent=cfCode?'Cloudflare edge · '+cfCode:'Cloudflare edge';
-    else if(t<.86)stage.textContent='Origin transit · hmax.space';
-    else stage.textContent='Delivered to hmax.space';
-
-    if(t<1){
-      requestAnimationFrame(tick);
-    }else{
-      overlay.classList.add('done');
-      signalIntroComplete();
-      setTimeout(function(){cleanup();overlay.remove();},420);
-    }
+  function clearCanvas() {
+    if (active) return;
+    earth.width=track.width=earth.height=track.height=1;
   }
-
+  function complete() {
+    stop();
+    stage.style.opacity='0';
+    caption.hidden=skip.hidden=true;
+    end.hidden=false;
+    journeyPath.textContent=[originLabel,edgeLabel,'New England · 200-mile region'].join(' → ');
+    end.querySelector('h2').focus({preventScroll:true});
+    setTimeout(clearCanvas,550);
+  }
+  function play(explicitReplay) {
+    stop();
+    try { sessionStorage.setItem('hmax-journey-seen','1'); } catch (_) {}
+    if (!dialog.open) {
+      lastFocus=document.activeElement;
+      dialog.showModal();
+    }
+    if (!photo.hasAttribute('src')) photo.src=photo.dataset.src;
+    if (!ctx || (reduced.matches && !explicitReplay)) { complete(); return; }
+    active=true; started=0; lastStep=-1;
+    end.hidden=true; caption.hidden=skip.hidden=false;
+    stage.style.opacity='1'; dialog.scrollTop=0; close.focus();
+    resize();
+    window.addEventListener('resize',resize);
+    renderer=makeRenderer();
+    opened=performance.now();
+    frame=requestAnimationFrame(animate);
+  }
+  photo.addEventListener('error',()=>{ photo.parentElement.hidden=true; });
+  document.querySelectorAll('[data-open-route]').forEach(el=>el.addEventListener('click',()=>play(false)));
+  close.addEventListener('click',()=>dialog.close());
+  end.querySelector('a').addEventListener('click',()=>dialog.close());
+  skip.addEventListener('click',complete);
+  replay.addEventListener('click',()=>play(true));
+  dialog.addEventListener('close',()=>{
+    stop(); clearCanvas();
+    lastFocus?.focus({preventScroll:true});
+  });
+  window.addEventListener('pagehide',()=>{ if (dialog.open) dialog.close(); stop(); });
+  auto.addEventListener('change',()=>{
+    try { localStorage.setItem('hmax-journey-auto',auto.checked ? '1' : '0'); }
+    catch (_) { auto.checked=false; auto.disabled=true; }
+  });
+  try {
+    auto.checked=localStorage.getItem('hmax-journey-auto')==='1';
+    if (auto.checked && !reduced.matches && !sessionStorage.getItem('hmax-journey-seen')) play(false);
+  } catch (_) { auto.closest('label').hidden=true; }
 })();

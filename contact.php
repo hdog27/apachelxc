@@ -23,6 +23,23 @@ require __DIR__ . '/includes/header.php';
     </div>
   </header>
 
+  <section class="contact-cta" aria-label="Contact links">
+    <div class="contact-links">
+      <a class="contact-btn" href="https://github.com/hdog27" target="_blank" rel="noopener">GitHub</a>
+      <a class="contact-btn primary" href="https://www.linkedin.com/in/harrison-smith1234/" target="_blank" rel="noopener">LinkedIn</a>
+<?php if ($contact_email !== ''): ?>
+      <a class="contact-btn" href="mailto:<?= htmlspecialchars($contact_email) ?>">Email</a>
+<?php endif; ?>
+<?php if (is_readable($resume_path)): ?>
+      <a class="contact-btn" href="/files/resume.pdf?v=<?= @filemtime($resume_path) ?>" target="_blank" rel="noopener">Resume (PDF)</a>
+<?php endif; ?>
+    </div>
+
+<?php if ($contact_email === '' && !is_readable($resume_path)): ?>
+    <p class="contact-note">For work, internships, or project questions, LinkedIn is the best way to reach me.</p>
+<?php endif; ?>
+  </section>
+
   <section class="contact-about" aria-labelledby="about-heading">
     <h2 id="about-heading">About</h2>
     <p>I work on network security, log collection and analysis, and self-hosted infrastructure. Most of it is built and documented in the homelab on this site, including the server hosting this page.</p>
@@ -91,23 +108,6 @@ require __DIR__ . '/includes/header.php';
         <a class="credential-verify" href="https://www.ccri.edu/programs/cyber-defense-certificate/" target="_blank" rel="noopener" aria-label="View CCRI's Cyber Defense Certificate program (opens in a new tab)">View program ↗</a>
       </div>
     </div>
-  </section>
-
-  <section class="contact-cta" aria-label="Contact links">
-    <div class="contact-links">
-      <a class="contact-btn" href="https://github.com/hdog27" target="_blank" rel="noopener">GitHub</a>
-      <a class="contact-btn primary" href="https://www.linkedin.com/in/harrison-smith1234/" target="_blank" rel="noopener">LinkedIn</a>
-<?php if ($contact_email !== ''): ?>
-      <a class="contact-btn" href="mailto:<?= htmlspecialchars($contact_email) ?>">Email</a>
-<?php endif; ?>
-<?php if (is_readable($resume_path)): ?>
-      <a class="contact-btn" href="/files/resume.pdf?v=<?= @filemtime($resume_path) ?>" target="_blank" rel="noopener">Resume (PDF)</a>
-<?php endif; ?>
-    </div>
-
-<?php if ($contact_email === '' && !is_readable($resume_path)): ?>
-    <p class="contact-note">For work, internships, or project questions, LinkedIn is the best way to reach me.</p>
-<?php endif; ?>
   </section>
 </main>
 <div class="page-csap-bottom csap-mobile-only">

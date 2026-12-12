@@ -4,6 +4,9 @@
 // $vpn, $vpnDetected, $vpnReason plus Cloudflare request metadata.
 
 $city = $region = $country = $isp = 'Unknown';
+require_once __DIR__ . '/route-geo.php';
+$maxmindIso = '';
+$radiusKm = null;
 $latitude = null;
 $longitude = null;
 $vpn = 'VPN status unknown';
@@ -29,6 +32,8 @@ $HOSTING_ASNS = 'amazon|aws|google|microsoft|azure|digitalocean|linode|akamai|'
 if (filter_var($ip, FILTER_VALIDATE_IP)) {
     try {
         $rec       = (new \GeoIp2\Database\Reader('/var/lib/GeoIP/GeoLite2-City.mmdb'))->city($ip);
+        $maxmindIso = $rec->country->isoCode ?? '';
+        $radiusKm = $rec->location->accuracyRadius ?? null;
         $city      = $rec->city->name    ?: 'Unknown';
         $country   = $rec->country->name ?: 'Unknown';
         $region    = ($rec->mostSpecificSubdivision && $rec->mostSpecificSubdivision->name)
@@ -36,15 +41,6 @@ if (filter_var($ip, FILTER_VALIDATE_IP)) {
         $latitude  = is_numeric($rec->location->latitude)  ? (float)$rec->location->latitude  : null;
         $longitude = is_numeric($rec->location->longitude) ? (float)$rec->location->longitude : null;
     } catch (\Throwable $e) { /* private/reserved IP */ }
-
-    // Optional Cloudflare visitor-location headers are only a fallback for
-    // coordinates if the local MaxMind database does not return a point.
-    if ($latitude === null && isset($_SERVER['HTTP_CF_IPLATITUDE']) && is_numeric($_SERVER['HTTP_CF_IPLATITUDE'])) {
-        $latitude = (float)$_SERVER['HTTP_CF_IPLATITUDE'];
-    }
-    if ($longitude === null && isset($_SERVER['HTTP_CF_IPLONGITUDE']) && is_numeric($_SERVER['HTTP_CF_IPLONGITUDE'])) {
-        $longitude = (float)$_SERVER['HTTP_CF_IPLONGITUDE'];
-    }
 
     try {
         $asn = (new \GeoIp2\Database\Reader('/var/lib/GeoIP/GeoLite2-ASN.mmdb'))->asn($ip);
@@ -85,10 +81,20 @@ if (filter_var($ip, FILTER_VALIDATE_IP)) {
             $vpnDetected = true;
             $vpnReason = '';
         } elseif (is_array($d)) {
-            $vpn = 'No VPN';
-            $vpnReason = 'No proxy database result.';
+            $vpn = 'No proxy detected';
+            $vpnReason = '';
         }
     }
 }
 
-// Used only to illustrate a positive heuristic, never a safety verdict.
+$estimate = hmaxRouteEstimate(
+    hmaxPoint($latitude, $longitude),
+    hmaxPoint($_SERVER['HTTP_CF_IPLATITUDE'] ?? null, $_SERVER['HTTP_CF_IPLONGITUDE'] ?? null),
+    $radiusKm, $maxmindIso, $cfCountry
+);
+[$latitude, $longitude] = $estimate['point'] ?? [null, null];
+$showCity = $estimate['accuracyKm'] !== null && $estimate['accuracyKm'] <= 100;
+$locationParts = array_filter([$showCity ? $city : '', $region, $country],
+    static fn ($s) => $s !== 'Unknown' && $s !== '');
+$displayLocation = $estimate['conflict'] ? 'Estimates disagree' : implode(', ', array_unique($locationParts));
+if (!$displayLocation) $displayLocation = $estimate['point'] ? 'Approximate region' : 'Unknown';

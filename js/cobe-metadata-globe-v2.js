@@ -13,23 +13,11 @@ import createGlobe from '/js/vendor/cobe/index.esm.js';
 
   var visitor = null;
   var lat = Number(data.lat), lon = Number(data.lon);
-  if (Number.isFinite(lat) && Number.isFinite(lon)) visitor = [lat, lon];
+  if (data.lat != null && data.lon != null && Number.isFinite(lat) && Number.isFinite(lon)) visitor = [lat, lon];
 
-  var COLOS = {
-    EWR:[40.6895,-74.1745], BOS:[42.3656,-71.0096], IAD:[38.9531,-77.4565], JFK:[40.6413,-73.7781],
-    ATL:[33.6407,-84.4277], ORD:[41.9742,-87.9073], DFW:[32.8998,-97.0403], DEN:[39.8561,-104.6737],
-    LAX:[33.9416,-118.4085], SFO:[37.6213,-122.3790], SEA:[47.4502,-122.3088], PHX:[33.4342,-112.0116],
-    MIA:[25.7959,-80.2870], YYZ:[43.6777,-79.6248], YUL:[45.4706,-73.7408], YVR:[49.1947,-123.1792],
-    MEX:[19.4361,-99.0719], LIM:[-12.0219,-77.1143], BOG:[4.7016,-74.1469], GRU:[-23.4356,-46.4731],
-    GIG:[-22.8090,-43.2506], SCL:[-33.3929,-70.7858], EZE:[-34.8222,-58.5358],
-    LHR:[51.4700,-0.4543], AMS:[52.3105,4.7683], FRA:[50.0379,8.5622], CDG:[49.0097,2.5479],
-    MAD:[40.4983,-3.5676], DUB:[53.4213,-6.2701], ZRH:[47.4581,8.5555], VIE:[48.1103,16.5697],
-    DXB:[25.2532,55.3657], JNB:[-26.1337,28.2420], NRT:[35.7720,140.3929], ICN:[37.4602,126.4407],
-    HKG:[22.3080,113.9185], SIN:[1.3644,103.9915], SYD:[-33.9399,151.1753]
-  };
-
+  var COLOS = window.hmaxRoute.COLOS;
   var cloud = COLOS[String(data.cfColo || '').toUpperCase()] || null;
-  var home = [44.47, -71.57];
+  var home = [window.hmaxRoute.home.lat, window.hmaxRoute.home.lon];
 
   var markers = [];
   var traffic24h = Array.isArray(data.traffic24h) ? data.traffic24h : [];
@@ -105,7 +93,7 @@ import createGlobe from '/js/vendor/cobe/index.esm.js';
 
     function animate() {
       if (destroyed) return;
-      if (!document.hidden && globe && globe.update) {
+      if (!document.hidden && !document.getElementById('journey').open && globe && globe.update) {
         phi += spinStep;
         globe.update({ phi: phi });
       }
@@ -114,8 +102,7 @@ import createGlobe from '/js/vendor/cobe/index.esm.js';
     raf = requestAnimationFrame(animate);
   }
 
-  if (window.__hmaxIntroDone) start();
-  else window.addEventListener('hmax:intro-complete', start, { once: true });
+  start();
 
   window.addEventListener('pagehide', function () {
     destroyed = true;

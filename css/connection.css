@@ -1,0 +1,157 @@
+/* Readability lives on the DOM side of the refractive cards. The background
+   image, shader, canvas placement and sampling rules stay in the glass files. */
+html.archis-webgl-ready body .liquid-webgl-surface {
+  background: rgba(3, 12, 26, .215) !important;
+  text-shadow: 0 1px 3px #00102295, 0 1px 12px #06112268;
+}
+html.archis-webgl-ready .liquid-webgl-surface :is(h1,h2,h3,.eyebrow,.panel-label,.contact-eyebrow) {
+  text-shadow: 0 1px 4px #051526aa, 0 0 16px #0a1b3059;
+}
+.homelab-info { min-width: 0; }
+.homelab-info .network-explorer-link { grid-template-columns: 1fr auto; }
+.homelab-info .network-explorer-flow { display: none; }
+.homelab-rack-column #rack { scroll-margin-top: 90px; }
+@media (min-width:901px) and (max-width:1030px) {
+  .homelab-card .homelab-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 26px; }
+}
+.header-grade {
+  display: flex; gap: clamp(16px, 3vw, 32px); align-items: center; margin: 22px 0 10px;
+  padding: clamp(15px, 3vw, 28px); border: 1px solid #8ffbc742; border-radius: 20px;
+  background: linear-gradient(110deg,#103d3ae6,#071e32a8);
+}
+.header-grade > strong { color: #94ffbd; font: 730 clamp(40px,7vw,72px)/1 system-ui; letter-spacing: -.07em; }
+.card .header-grade h2 { margin: 0; font-size: clamp(18px,3vw,26px); }
+.card .header-grade p { font-size: 13px; margin: 5px 0 10px; color: #d1e6e8; }
+.card .header-grade a, .connection-panel .data-note, .signal-intro a {
+  font-size: 14px; font-weight: 650; color: #afffda; text-decoration: underline; text-underline-offset: 3px;
+}
+.cyber-shell button.banner-globe-slot {
+  cursor: pointer; border: none; background: transparent; padding: 0; display: block; border-radius: 50%;
+}
+.cyber-shell .connection-panel :is(.connection-intro,.geo-note),
+.cyber-shell .fingerprint-panel .signal-intro {
+  font-size: 14px; color: #f3f8ff; line-height: 1.5; margin: 8px 0;
+}
+.cyber-shell .connection-panel .geo-note { color: #e4ecf6; font-size: 13px; }
+.cyber-shell .signal-overview {
+  display: flex; gap: 10px 18px; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; margin: 16px 0;
+}
+.signal-overview .device-summary { margin: 0; }
+#transport-summary { color: #c6ffe1; font: 600 13px/1.5 ui-monospace, monospace; }
+.fingerprint-panel .cyber-details { padding: 0; margin-top: 8px; background: #07142566; }
+.fingerprint-panel .cyber-details summary { color: #fff; padding: 14px 16px; font-size: 15px; }
+.fingerprint-panel .cyber-details summary:after { color: #aeffcf; }
+#exposure-meter { color: #beffda; font-size: .85em; margin-left: .7em; }
+.cyber-shell .fingerprint-panel .cyber-details > :is(.device-box,.exposure-wrap,.protocol-cards) { margin: 12px; }
+.fingerprint-panel .cyber-details .protocol-cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); }
+.cyber-shell .route-panel .route-node small { font-size: 11px; line-height: 1.3; }
+@media (max-width: 520px) {
+  .fingerprint-panel .cyber-details summary { padding: 13px 10px; font-size: 13px; }
+  #exposure-meter { margin-left: .25em; }
+  .cyber-shell .connection-panel .connection-intro, .cyber-shell .fingerprint-panel .signal-intro { font-size: 13px; }
+}
+html:has(#journey[open]) { overflow: hidden; }
+#journey {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh;
+  max-height: none; margin: 0; padding: 0; border: 0; color: #f3f7ff;
+  background: radial-gradient(ellipse at 50% 46%, #102c4a, #061323 55%, #030a16);
+  font: 500 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left; isolation: isolate; overscroll-behavior: contain;
+}
+#journey[open] { display: flex; flex-direction: column; }
+#journey [hidden] { display: none !important; }
+#journey::backdrop { background: #040e1f; }
+.journey-top, .journey-controls {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  position: relative; z-index: 3; padding: 16px clamp(16px,4vw,56px); flex: none;
+}
+.journey-top { padding-top: max(12px, env(safe-area-inset-top)); background: linear-gradient(#030b18ed,transparent); }
+.journey-top strong { letter-spacing: -.025em; }
+.journey-top strong span { color: #77eeb6; padding: 0 10px; }
+.journey-top > div, .journey-result > div { display: flex; gap: 12px; align-items: center; }
+#journey button, #journey a {
+  font-family: inherit; font-size: 14px; font-weight: 650; line-height: 1.35;
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 10px 17px;
+  min-height: 44px; color: #fff; background: #0b2035c9; border: 1px solid #c1dcfd52;
+  text-decoration: none; border-radius: 24px; cursor: pointer; white-space: nowrap;
+}
+#journey a { background: #95f3bf; color: #041629; border-color: transparent; }
+#journey button:hover, #journey a:hover { border-color: #9ffacc; box-shadow: 0 0 20px #87f4bd30; }
+#journey :focus-visible, .banner-globe-slot:focus-visible { outline: 2px solid #a2ffd2; outline-offset: 4px; }
+#journey-close span { font-size: 22px; font-weight: 400; line-height: 1; }
+#journey #journey-skip { background: #04122570; border-color: transparent; }
+.journey-controls {
+  margin-top: auto; font-size: 13px; color: #c1cee2; flex-wrap: wrap; padding-bottom: max(env(safe-area-inset-bottom),16px);
+  background: linear-gradient(transparent,#030b18);
+}
+.journey-controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 34px; }
+.journey-controls input { margin: 0; accent-color: #85f2b5; width: 17px; height: 17px; }
+.journey-controls small { font-size: 12px; }
+.journey-map, .journey-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.journey-map { transition: opacity .5s; }
+.journey-caption { position: relative; margin-top: auto; text-align: center; padding: 80px 16px 2px; background: linear-gradient(transparent,#020c19ed 77%); }
+.journey-caption + [hidden] + .journey-controls { background: linear-gradient(#020c19ed,#020c19); margin-top: 0; }
+#journey-step, .journey-result > span {
+  color: #91ffbd; font-size: 12px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase;
+}
+#journey h2 { font-size: clamp(24px,3vw,42px); line-height: 1.1; letter-spacing: -.035em; margin: 8px 0; color: #fff; }
+#journey p { color: #dce9f8; font-size: clamp(14px,1.42vw,19px); line-height: 1.5; margin: 0; }
+.journey-end {
+  position: relative; display: flex; flex: 1 0 auto; align-items: center; justify-content: center;
+  gap: clamp(24px,6vw,96px); padding: 0 22px; animation: arrive .64s both;
+}
+.journey-photo {
+  position: relative; width: min(36vw,39vh,440px); aspect-ratio: 820/1600;
+  flex: none; border-radius: 20px; overflow: hidden; box-shadow: 0 18px 100px #0009,0 0 0 1px #bce4ff47;
+}
+.journey-photo img, .journey-photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.journey-photo img { filter: brightness(.78); }
+.journey-photo svg { stroke-linecap: round; filter: drop-shadow(0 0 8px #02fcca) drop-shadow(0 0 18px #05ccf7); }
+.journey-photo .wire-trace { stroke-dasharray: 100; animation: light-wire 1.35s .22s ease-in-out both; }
+.journey-photo .wire-packet { stroke-dasharray: 7 100; animation: transmit 1.35s .22s ease-in-out both; }
+.journey-photo rect { animation: light-host .45s 1.46s both; }
+.journey-photo strong {
+  position: absolute; left: 42%; top: 64%; transform: translate(-50%,-50%);
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  color: #052337; font-size: 18px; background: #9effc9; box-shadow: 0 0 0 6px #96ffd342,0 0 30px #2bffd7;
+  animation: light-host .45s 1.46s both;
+}
+.journey-result { max-width: 440px; }
+#journey .journey-result h2 { font-size: clamp(30px,4.6vw,58px); margin: 10px 0 16px; outline: none; }
+#journey .journey-path { margin: 16px 0 24px; color: #b1c5df; font-size: 14px; }
+#journey .journey-result > div { flex-wrap: wrap; }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+@keyframes light-wire { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes transmit { from { stroke-dashoffset: 7; } to { stroke-dashoffset: -100; } }
+@keyframes light-host { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width:680px) and (orientation:portrait) {
+  .journey-end { flex-direction: column; gap: 16px; padding: 0 16px; text-align: center; }
+  .journey-photo { width: min(68vw, 23vh, 23dvh); border-radius: 14px; }
+  .journey-result > div { justify-content: center; }
+  #journey .journey-result h2 { font-size: clamp(23px,6.5vw,32px); margin: 6px 0; }
+  #journey .journey-path { margin: 8px 0 12px; font-size: 12px; }
+}
+@media (max-width:680px), (max-height:540px) {
+  .journey-top { gap: 4px; }
+  .journey-top strong { font-size: 0; }
+  .journey-top strong::before { content: 'hmax.space'; font-size: 15px; }
+  #journey button, #journey a { padding: 9px 12px; font-size: 13px; }
+  .journey-top > div { gap: 0; }
+  .journey-controls { justify-content: center; gap: 0 10px; padding: 8px 10px 12px; }
+  .journey-controls small { font-size: 10px; }
+  .journey-caption { padding: 48px 15px 0; }
+  .journey-photo strong { width: 22px; height: 22px; font-size: 14px; }
+}
+@media (max-height:540px) {
+  .journey-end { gap: 22px; }
+  .journey-photo { width: 30vh; }
+  #journey .journey-result h2 { font-size: 24px; margin: 4px 0; }
+  #journey p, #journey .journey-path { font-size: 12px; margin: 4px 0; }
+  .journey-top { padding-block: 5px; }
+  .journey-controls { padding: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #journey .journey-end, #journey .journey-photo * { animation: none; }
+  .journey-map { transition: none; }
+}
