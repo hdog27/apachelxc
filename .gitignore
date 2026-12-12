@@ -3,3 +3,10 @@
 *.log
 .htpasswd
 node_modules/
+
+# Runtime media verified by scripts/media.sha256
+/images/liquid-glass-test-bg.jpg
+/media/samba-root.mp4
+/media/cloudfoxable-enumeration.mp4
+/media/php-remediation-terminal.mp4
+/media/php-remediation-terminal.jpg

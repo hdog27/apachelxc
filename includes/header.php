@@ -50,7 +50,7 @@ if (!isset($body_class))       { $body_class = ''; }
   <link rel="stylesheet" href="/css/<?= htmlspecialchars($page_css) ?>?v=<?= @filemtime(__DIR__ . '/../css/' . $page_css) ?>">
 <?php endif; ?>
 <?php if (($body_class ?? '') === 'cyberlab'): ?>
-  <link rel="stylesheet" href="/css/cyberlab-interactions.css?v=<?= @filemtime(__DIR__ . '/../css/cyberlab-interactions.css') ?>">
+  <link rel="stylesheet" data-cyberlab-interactions-css href="/css/cyberlab-interactions.css?v=<?= @filemtime(__DIR__ . '/../css/cyberlab-interactions.css') ?>">
 <?php endif; ?>
   <link rel="stylesheet" href="/css/credentials.css?v=<?= @filemtime(__DIR__ . '/../css/credentials.css') ?>">
   <link rel="stylesheet" href="/css/nav.css?v=<?= @filemtime(__DIR__ . "/../css/nav.css") ?>">
