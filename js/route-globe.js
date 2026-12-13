@@ -75,7 +75,7 @@
   const fragment = [
     'precision highp float;',
     'uniform vec2 center, aim;',
-    'uniform float radius, ready, worldWeight, landWeight;',
+    'uniform float pixelRatio, radius, ready, worldWeight, landWeight;',
     'uniform sampler2D world,near1,near2,far1,far2,overview,worldHD,land;',
     'uniform vec4 box1,box2,box3,box4,box5,box7,weights;',
     'uniform float overviewWeight;',
@@ -88,9 +88,10 @@
     'void main(){',
     '  vec2 p=(gl_FragCoord.xy-center)/radius;',
     '  float r=length(p);',
-    '  if(r>1.14) discard;',
+    '  float limb=(r-1.0)*radius/pixelRatio;',
+    '  if(limb>2.0) discard;',
     '  if(r>1.0){',
-    '    float halo=exp(-135.0*(r-1.0))*.38+exp(-340.0*(r-1.0))*.26;',
+    '    float halo=.28*exp(-2.5*limb);',
     '    gl_FragColor=vec4(.22,.64,1.,halo); return;',
     '  }',
     '  float z=sqrt(max(0.0,1.0-r*r));',
@@ -104,7 +105,6 @@
     '  vec3 base=mix(vec3(.018,.105,.19),texture2D(world,uv).rgb,ready);',
     '  base=mix(base,texture2D(worldHD,uv).rgb,worldWeight);',
     '  base=layer(base,overview,ll,box5,overviewWeight);',
-    '  base=layer(base,far1,ll,box3,weights.z);',
     '  base=layer(base,far2,ll,box4,weights.w);',
     '  base=layer(base,near1,ll,box1,weights.x);',
     '  base=layer(base,near2,ll,box2,weights.y);',
@@ -113,10 +113,15 @@
     '  vec3 detail=texture2D(land,detailUV).rgb;',
     '  float valid=smoothstep(.01,.07,max(detail.r,max(detail.g,detail.b)));',
     '  base=mix(base,detail,landWeight*valid*edge.x*edge.y);',
+    '  vec2 edgeUV=(ll-box3.xy)/box3.zw;',
+    '  vec3 arrival=texture2D(far1,edgeUV).rgb;',
+    '  vec2 mask=smoothstep(vec2(0.),vec2(.0625),min(edgeUV,1.-edgeUV));',
+    '  float ok=smoothstep(.01,.07,max(arrival.r,max(arrival.g,arrival.b)));',
+    '  base=mix(base,arrival,weights.z*ok*mask.x*mask.y);',
     '  float lit=.63+.37*max(0.,dot(vec3(p,z),normalize(vec3(-.35,.42,.84))));',
     '  vec3 col=base*lit*(.74+.26*z)+vec3(.01,.055,.12)*(1.-z);',
-    '  col+=vec3(.1,.48,.93)*.56*smoothstep(.987,.999,r);',
-    '  gl_FragColor=vec4(col,1.-.1*smoothstep(.996,1.,r));',
+    '  col+=vec3(.1,.48,.93)*.30*smoothstep(-1.2,0.,limb);',
+    '  gl_FragColor=vec4(col,1.);',
     '}'
   ].join('\n');
 
@@ -161,7 +166,7 @@
       const loc = gl.getAttribLocation(program, 'a');
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const name of ['center','aim','radius','ready','weights','box1','box2','box3','box4','box5','box7','overviewWeight','landWeight','worldWeight']) {
+      for (const name of ['pixelRatio','center','aim','radius','ready','weights','box1','box2','box3','box4','box5','box7','overviewWeight','landWeight','worldWeight']) {
         uniforms[name] = gl.getUniformLocation(program, name);
       }
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -189,7 +194,7 @@
       l.url = spec?.url;
       if (!spec) return;
       const img = l.image = new Image();
-      img.fetchPriority = i === 7 || i === 6 || i === 0 ? 'high' : i === 3 || i === 4 ? 'low' : 'auto';
+      img.fetchPriority = i === 7 || i === 6 || i === 0 ? 'high' : i === 4 ? 'low' : 'auto';
       img.onerror = () => {
         if (!alive || img !== l.image) return;
         l.image = null;
@@ -207,19 +212,26 @@
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         }
         if (spec.bounds) gl.uniform4fv(uniforms['box'+i],spec.bounds);
-        if (i === 7) credits.hidden = false;
+        if (i === 7 || i === 3) credits.hidden = false;
         l.loaded = performance.now();
         l.image = null;
       };
       img.src = spec.url;
     }
+    let arrival = null;
     function detail() {
       const near = tiles(visitor,w,h,zoom,desktop);
       const far = tiles(home,w,h,finish,desktop);
       // Queue the tight view before the intermediate levels.
-      const scale = textureSize >= 4096 && Math.max(w,h)*dpr > 2240 ? 2 : 1;
-      const land = mobileHD || (desktop && textureSize >= 3072);
-      load(7,land ? closeUp(visitor,w,h,zoom,mobileHD ? 0 : scale) : null);
+      const scale = textureSize >= 4096 ? 2 : textureSize >= 3072 ? 1 : 0;
+      const land = mobileHD || desktop;
+      const crop = (point,radius) => {
+        if (!land) return null;
+        const spec=closeUp(point,w,h,radius,mobileHD ? 0 : scale);
+        if (spec && desktop && scale===2) spec.fallback=closeUp(point,w,h,radius,1);
+        return spec;
+      };
+      load(7,crop(visitor,zoom));
       // Keep the wide layer small. Spend pixels on the regional view during
       // the handoff to Cloudflare, under the tighter satellite crop.
       if (mobileHD && near.length) {
@@ -228,8 +240,11 @@
       }
       load(5,near.length > 2 ? near.shift() : null);
       load(1,near[0]); load(2,near[1]);
-      // Avoid a duplicate level when both endpoints share a map tile.
-      load(3,far[0]?.url === layers[5].url ? null : far[0]); load(4,far[1]);
+      // Reserve one of WebGL 1's eight units for the edge, even when
+      // the visitor crop doesn't extend far enough to cover the flight.
+      arrival = edge && visitor ? crop(edge,edgeRadius()) : null;
+      load(3,arrival?.url === layers[7].url ? null : arrival);
+      load(4,far[far.length-1]);
     }
     load(0, { url: '/images/earth-mobile-2048.jpg' });
     if (desktop && textureSize >= 4096) {
@@ -237,12 +252,13 @@
       load(6, textureSize >= 8192 ? { url: '/partials/earth-region?q=world', fallback: medium } : medium);
     }
     detail();
-    function draw(center, radius, now) {
+    function draw(center, radius, now, t) {
       gl.viewport(0,0,earth.width,earth.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uniforms.center,cx*dpr,(h-cy)*dpr);
       gl.uniform2f(uniforms.aim,rad(center.lon),rad(center.lat));
       gl.uniform1f(uniforms.radius,radius*dpr);
+      gl.uniform1f(uniforms.pixelRatio,dpr);
       const fade = i => seg(now-layers[i].loaded,0,420);
       gl.uniform1f(uniforms.ready,fade(0));
       gl.uniform1f(uniforms.worldWeight,fade(6));
@@ -250,7 +266,7 @@
       // with its projected footprint instead of disappearing on a timer.
       const opacity = i => fade(i)*seg(radius*layers[i].coverage,.34,1.2);
       gl.uniform1f(uniforms.overviewWeight,opacity(5));
-      gl.uniform4f(uniforms.weights,opacity(1),opacity(2),opacity(3),opacity(4));
+      gl.uniform4f(uniforms.weights,opacity(1),opacity(2),opacity(3)*seg(t,2.52,3.62),opacity(4));
       gl.uniform1f(uniforms.landWeight,opacity(7));
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
@@ -370,6 +386,11 @@
     $('journey-label').textContent=title;
     $('journey-detail').textContent=detail;
   }
+  function edgeRadius() {
+    if (!visitor || !edge) return wide;
+    const separation=rad(angularDistance(visitor,edge));
+    return Math.min(zoom,34500,Math.max(wide,size*.29/Math.max(.007,separation)));
+  }
   function zoomBetween(a,b,u) { return a*Math.pow(b/a,u); }
   function animate(now) {
     if (!active) return;
@@ -392,7 +413,7 @@
     const via=edge || first;
     const a=seg(t,3.25,4.65), b=seg(t,5.05,6.72);
     const secondLeg = Math.max(rad(angularDistance(via,home)),.09);
-    const nearView = Math.min(zoom,34500,Math.max(wide,size*.29/Math.max(.007,rad(angularDistance(first,via)))));
+    const nearView = edgeRadius();
     const farView = Math.min(size*2.2,Math.max(wide,size*.29/secondLeg));
     const center = t < 5.05 ? slerpPoint(first,via,a) : slerpPoint(via,home,b);
     // Begin with a slow globe turn while the close-up is in transit.
@@ -405,7 +426,7 @@
     radius = zoomBetween(radius,farView,seg(t,4.52,5.42));
     radius = zoomBetween(radius,finish,seg(t,6.42,7.68));
     ctx.clearRect(0,0,w,h);
-    if (renderer) renderer.draw(center,radius,now);
+    if (renderer) renderer.draw(center,radius,now,t);
     else {
       // The route and the illustrated endpoints also work without WebGL.
       circle({x:cx,y:cy},radius,'#0e3957',true);

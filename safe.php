@@ -21,7 +21,7 @@ require __DIR__ . '/includes/header.php';
     <strong>A+</strong>
     <div>
       <h2>Security Headers <small>Verified Dec 12, 2026</small></h2>
-      <p>This independent grade covers the homepage’s HTTP response headers. It’s only one part of site security.</p>
+      <p>Independent test of my site’s security headers.</p>
       <a href="<?= htmlspecialchars($scan_url) ?>" target="_blank" rel="noopener noreferrer">Check the rating yourself ↗</a>
     </div>
   </section>
