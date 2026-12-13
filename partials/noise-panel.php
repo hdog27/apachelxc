@@ -100,7 +100,7 @@ foreach ($activity as $bucket) {
 ?>
 <details class="traffic-row <?= $ordinary ? 'routine' : 'flagged' ?>">
   <summary><span><?= htmlspecialchars($type) ?><?= $event['count']>1 ? ' × '.(int)$event['count'] : '' ?></span>
-    <small><?= htmlspecialchars($event['country']) ?> · <?= $age>=60 ? intdiv($age,60).'h' : $age.'m' ?> ago</small>
+    <small><?= htmlspecialchars($event['country']) ?> · <?= !$age ? 'just now' : ($age>=60 ? intdiv($age,60).'h ago' : $age.'m ago') ?></small>
     <b><?= $status ?: '—' ?></b></summary>
   <div><code><?= htmlspecialchars($event['path']) ?></code>
     <p><?= $reason ?></p><strong><?= $status ? 'HTTP '.$status.' · ' : '' ?><?= $result ?></strong></div>

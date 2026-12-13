@@ -174,10 +174,6 @@ foreach ($readableLogs as $logFile) {
             }
         }
 
-        $label = null;
-        foreach ($patterns as $name => $regex) {
-            if (preg_match($regex, $path)) { $label = $name; break; }
-        }
         if (filter_var($ipAddr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
             $parts = explode('.', $ipAddr);
             $net = $parts[0] . '.' . $parts[1] . '.' . $parts[2] . '.0/24';
@@ -190,6 +186,14 @@ foreach ($readableLogs as $logFile) {
 
         $networkHash = hash('sha256', $net);
         if ($net !== 'unknown') $allNetworks[$networkHash] = true;
+        // The badge stylesheet is a public asset, including its cache key.
+        // Keep it in traffic totals, but never count a standard load as a probe.
+        if (preg_match('~^/css/credentials\.css(?:\?v=\d+)?$~D', $path)) continue;
+
+        $label = null;
+        foreach ($patterns as $name => $regex) {
+            if (preg_match($regex, $path)) { $label = $name; break; }
+        }
         $page = in_array($requestPath, $pages, true) && $m[3] === 'GET';
         if (!$label && !$page) continue;
         $path = $label ? (in_array($requestPath, $examples, true) ? $requestPath : 'Path withheld') : $requestPath;
