@@ -1,5 +1,6 @@
 /* Globe-side browser stats should read like labels, not little cards. */
 .lab-intro-panel .flank-item {
+  font-size:14px!important; line-height:1.32!important; overflow-wrap:anywhere;
   padding:3px 1px!important;
   border:0!important;
   border-radius:0!important;
@@ -13,7 +14,7 @@
 .lab-intro-panel .flank-item b {
   margin-bottom:2px;
   color:#ff8c89!important;
-  font-size:8px!important;
+  font-size:10.5px!important;
   letter-spacing:.07em;
 }
 .lab-intro-panel #flank-l { text-align:right; }
@@ -94,10 +95,10 @@
     gap:8px!important;
   }
   .lab-intro-panel .flank-item {
-    font-size:9px!important;
-    line-height:1.2!important;
+    font-size:10px!important;
+    line-height:1.25!important;
   }
-  .lab-intro-panel .flank-item b { font-size:7px!important; }
+  .lab-intro-panel .flank-item b { font-size:8px!important; }
 
   /* JS moves both cards out on mobile; hide the now-empty desktop wrapper. */
   .dashboard-grid { display:none!important; }

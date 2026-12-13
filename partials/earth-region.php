@@ -59,11 +59,14 @@ if ($quality === 'world' || $quality === 'world4') {
         $n = tileIndex('n', 16, 256);
         if ($n % 4 !== 0) tileError(400);
         $units = 32 * $n;
-        $large = tileIndex('scale', 1, 2) === 2;
+        $scale = tileIndex('scale', 0, 2);
+        $long = [2048,3072,4096][$scale];
+        $short = intdiv($long,2);
+        $square = [1536,2048,3072][$scale];
         [$dx, $dy, $width, $height] = match ($_GET['shape'] ?? '') {
-            'wide' => [16, 8, $large ? 4096 : 3072, $large ? 2048 : 1536],
-            'tall' => [8, 16, $large ? 2048 : 1536, $large ? 4096 : 3072],
-            'square' => [16, 16, $large ? 3072 : 2048, $large ? 3072 : 2048],
+            'wide' => [16, 8, $long, $short],
+            'tall' => [8, 16, $short, $long],
+            'square' => [16, 16, $square, $square],
             default => tileError(400),
         };
     } else {

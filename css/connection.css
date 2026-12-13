@@ -27,13 +27,14 @@ html.archis-webgl-ready .liquid-webgl-surface :is(h1,h2,h3,.eyebrow,.panel-label
   .homelab-card .compact-heading p:last-child { color: #e0ecfa; }
 }
 .header-grade {
-  display: flex; gap: clamp(16px, 3vw, 32px); align-items: center; margin: 22px 0 10px;
-  padding: clamp(15px, 3vw, 28px); border: 1px solid #8ffbc742; border-radius: 20px;
+  display: flex; gap: clamp(12px, 2vw, 22px); align-items: center; margin: 14px 0 8px; text-align:left;
+  padding: clamp(12px, 1.6vw, 18px); border: 1px solid #8ffbc742; border-radius: 20px;
   background: linear-gradient(110deg,#103d3ae6,#071e32a8);
 }
-.header-grade > strong { color: #94ffbd; font: 730 clamp(40px,7vw,72px)/1 system-ui; letter-spacing: -.07em; }
-.card .header-grade h2 { margin: 0; font-size: clamp(18px,3vw,26px); }
-.card .header-grade p { font-size: 13px; margin: 5px 0 10px; color: #d1e6e8; }
+.header-grade > strong { color: #94ffbd; font: 730 clamp(36px,5vw,54px)/1 system-ui; letter-spacing: -.07em; }
+.card .header-grade h2 small { display:inline-block; font:500 12px/1.5 system-ui; color:#b7dfdb; }
+.card .header-grade h2 { margin: 0; font-size: clamp(17px,2vw,21px); text-align:left; }
+.card .header-grade p { font-size: 13px; line-height:1.45; margin: 4px 0; color: #e2eef8; text-align:left; }
 .card .header-grade a, .connection-panel .data-note, .signal-intro a {
   font-size: 14px; font-weight: 650; color: #afffda; text-decoration: underline; text-underline-offset: 3px;
 }
@@ -77,7 +78,7 @@ html:has(#journey[open]) { overflow: hidden; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   position: relative; z-index: 3; padding: 16px clamp(16px,4vw,56px); flex: none;
 }
-.journey-top { padding-top: max(12px, env(safe-area-inset-top)); background: linear-gradient(#030b18ed,transparent); }
+.journey-top { padding-top: max(12px, env(safe-area-inset-top)); background: linear-gradient(#000d,transparent); }
 .journey-top strong { letter-spacing: -.025em; }
 .journey-title-extra span { color: #77eeb6; padding: 0 10px; }
 .journey-top > div, .journey-result > div { display: flex; gap: 12px; align-items: center; }
@@ -94,14 +95,14 @@ html:has(#journey[open]) { overflow: hidden; }
 #journey #journey-skip { background: #04122570; border-color: transparent; }
 .journey-controls {
   margin-top: auto; font-size: 13px; color: #c1cee2; flex-wrap: wrap; padding-bottom: max(env(safe-area-inset-bottom),16px);
-  background: linear-gradient(transparent,#030b18);
+  background: linear-gradient(transparent,#000);
 }
 .journey-controls { text-align:center; justify-content:center; }
 .journey-controls small { color:#bdd0e5; font-size:11px; line-height:1.5; }
 .journey-map, .journey-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .journey-map { transition: opacity .5s; }
-.journey-caption { position: relative; margin-top: auto; text-align: center; padding: 80px 16px 2px; background: linear-gradient(transparent,#020c19ed 77%); }
-.journey-caption + [hidden] ~ .journey-controls { background: linear-gradient(#020c19ed,#020c19); margin-top: 0; }
+.journey-caption { position: relative; margin-top: auto; text-align: center; padding: 80px 16px 2px; background: linear-gradient(transparent,#000e 77%); }
+.journey-caption + [hidden] ~ .journey-controls { background: linear-gradient(#000e,#000); margin-top: 0; }
 #journey-step, .journey-result > span {
   color: #91ffbd; font-size: 12px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase;
 }
@@ -179,7 +180,7 @@ html:has(#journey[open]) { overflow: hidden; }
 #journey-progress::-webkit-progress-value { background:linear-gradient(90deg,#65aaff,#8bffd2); }
 #journey-progress::-moz-progress-bar { background:#8bffd2; }
 #journey #journey-skip { background:#112e47cc; border-color:#bce8ff59; }
-.journey-map { background:radial-gradient(ellipse at 50% 44%,#0b203a,#030a16 70%,#01050e); }
+.journey-map { background:#000; }
 html.archis-webgl-ready .liquid-webgl-surface .bright-backdrop {
   text-shadow:0 1px 2px #001127,0 0 4px #001127,0 1px 9px #001127,0 1px 16px #001127cc !important;
 }

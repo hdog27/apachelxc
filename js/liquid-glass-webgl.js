@@ -331,6 +331,7 @@
     function measureCardGeometry() {
       const page = viewportPageOffset();
       cardGeometry.clear();
+      lastMobileFrame="";
 
       cards.forEach((card) => {
         if (!card.isConnected) return;
@@ -379,12 +380,15 @@
     let geometryTimer = 0;
     let rafId = 0;
 
+    const viewportLimit = gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [8192, 8192];
+    const maxWidth = Number(viewportLimit[0]) || 8192;
+    const maxHeight = Number(viewportLimit[1]) || 8192;
+
+    let lastMobileFrame='';
+    const journey=document.getElementById('journey');
+
     function resize(stageRect) {
       const mobile = mobileDocumentMode || stageRect.width <= MOBILE_BREAKPOINT;
-      const viewportLimit = gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [8192, 8192];
-      const maxWidth = Number(viewportLimit[0]) || 8192;
-      const maxHeight = Number(viewportLimit[1]) || 8192;
-
       let dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.5);
       if (mobileDocumentMode) {
         dpr = Math.min(
@@ -426,6 +430,15 @@
         return;
       }
 
+      // On phones, reuse the composited frame when the page is stationary.
+      // Layout observers invalidate the key. Refraction and sampling stay intact.
+      if (mobileDocumentMode || stageRect.width <= MOBILE_BREAKPOINT) {
+        if (journey?.open) { lastMobileFrame=''; requestNextFrame(); return; }
+        const key=[stageRect.left,stageRect.top,stageRect.width,stageRect.height,
+          window.scrollX,window.scrollY,window.innerWidth,window.innerHeight,window.devicePixelRatio].join('/');
+        if(key===lastMobileFrame){ requestNextFrame(); return; }
+        lastMobileFrame=key;
+      } else lastMobileFrame='';
       const size = resize(stageRect);
       const dpr = size.dpr;
       const mobile = size.mobile;
@@ -450,6 +463,7 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
 
+      const shellRect = mobileDocumentMode && mobileShell ? mobileShell.getBoundingClientRect() : null;
       for (const card of cards) {
         if (!card.isConnected) continue;
 
@@ -459,7 +473,6 @@
         let left, top, width, height, radius;
         if (mobileDocumentMode && mobileShell) {
           const rect = card.getBoundingClientRect();
-          const shellRect = mobileShell.getBoundingClientRect();
           const style = getComputedStyle(card);
           left = rect.left - shellRect.left;
           top = rect.top - shellRect.top;

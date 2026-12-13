@@ -54,13 +54,6 @@ require __DIR__ . '/includes/header.php';
   <hr class="divider">
   <p class="subtext">Attack exercises ran in an isolated lab segment on hardware I own.</p>
 
-  <h2>Homelab Presentation at Davies Career &amp; Technical High School</h2>
-  <p>I brought my homelab to Davies to share how I use it to learn cybersecurity with Career and Technical Education (CTE) students. I discussed homelabbing, networking, and security controls, and showed students the equipment behind my setup.</p>
-  <div class="davies-gallery">
-  <div class="davies-photo"><img src="/images/davies-homelab-presentation.webp" width="2048" height="1536" alt="Harrison Smith presenting his homelab rack to students at Davies Career and Technical High School" loading="lazy"></div>
-  <div class="davies-photo davies-group"><img src="/images/davies-group.webp" alt="Harrison Smith with Davies students and their teacher beside his homelab" loading="lazy"></div>
-  </div>
-
   <h2>Homelab Presentation at the RIC NECSP Meetup</h2>
   <p>I was the only student presenter at Rhode Island College’s NECSP meetup. I showed how I use my homelab to practice Linux administration, networking, virtualization, centralized logging, and troubleshooting outside the classroom.</p>
   <p>I demonstrated attack detection testing and a small USB HID project, then shared ways students can start building a homelab of their own.</p>
@@ -68,6 +61,12 @@ require __DIR__ . '/includes/header.php';
   <div class="teach-gallery teach-gallery-portraits">
     <img src="/images/necsp-presentation.webp?v=2" width="720" height="960" alt="Harrison Smith presenting at the NECSP meetup podium beside his closing slide" loading="lazy">
     <img src="/images/necsp-homelab-demo.webp?v=2" width="720" height="960" alt="Harrison Smith at the podium with his homelab demo projected behind him" loading="lazy">
+  </div>
+
+  <h2>Homelab Presentation at Davies Career &amp; Technical High School</h2>
+  <p>I brought my homelab to Davies to share how I use it to learn cybersecurity with Career and Technical Education (CTE) students. I discussed homelabbing, networking, and security controls, and showed students the equipment behind my setup.</p>
+  <div class="davies-gallery">
+  <div class="davies-photo"><img src="/images/davies-homelab-presentation.webp" width="2048" height="1536" alt="Harrison Smith presenting his homelab rack to students at Davies Career and Technical High School" loading="lazy"></div>
   </div>
 </div>
 <div class="page-csap-bottom csap-mobile-only">

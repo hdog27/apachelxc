@@ -19,12 +19,12 @@ require __DIR__ . '/includes/header.php';
 
   <section class="header-grade" aria-label="Security Headers result">
     <strong>A+</strong>
-    <div><h2>Security Headers</h2>
-      <p>Verified Dec 12, 2026</p>
+    <div>
+      <h2>Security Headers <small>Verified Dec 12, 2026</small></h2>
+      <p>This independent grade covers the homepage’s HTTP response headers. It’s only one part of site security.</p>
       <a href="<?= htmlspecialchars($scan_url) ?>" target="_blank" rel="noopener noreferrer">Check the rating yourself ↗</a>
     </div>
   </section>
-  <p class="subtext">This independent grade covers the homepage’s HTTP response headers. It’s only one part of site security.</p>
 
   <hr class="divider">
   <h2 id="privacy">How did you get my IP?</h2>
@@ -32,7 +32,6 @@ require __DIR__ . '/includes/header.php';
   <p>Any website can use JavaScript to ask your browser for device details. Your browser decides what to share. The Cyber Lab displays and logs the results.</p>
 
   <p><strong>Who can see it?</strong> The visit log lives on my server. Its file permissions allow root and the web server group to read and write it. The public feed shows grouped page requests and possible probes without IP addresses or query strings.</p>
-  <p><strong>How long?</strong> Apache rotates its access logs daily and keeps 14 rotations. I found no automatic deletion schedule for the separate visit log.</p>
   <details class="safe-data">
   <summary>What gets logged and shared</summary>
   <ul class="safe-list">

@@ -49,9 +49,9 @@
     g.setTransform(scale,0,0,scale,0,0);
     let seed=5309;
     const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-    for(let i=0;i<w*h/1280;i++){
+    for(let i=0;i<w*h/535;i++){
       const x=rand()*w,y=rand()*h,mag=rand()**5;
-      g.globalAlpha=.2+.72*mag;
+      g.globalAlpha=.31+.66*mag;
       g.fillStyle=rand()<.12?'#ffe5c6':rand()<.4?'#bcdaff':'#fff';
       if(mag>.92){g.shadowBlur=5;g.shadowColor='#a2cdff';}
       g.beginPath();g.arc(x,y,.38+.82*mag,0,Math.PI*2);g.fill();g.shadowBlur=0;
@@ -90,7 +90,7 @@
     '  float r=length(p);',
     '  if(r>1.14) discard;',
     '  if(r>1.0){',
-    '    float halo=exp(-38.0*(r-1.0))*.54+exp(-155.0*(r-1.0))*.35;',
+    '    float halo=exp(-135.0*(r-1.0))*.38+exp(-340.0*(r-1.0))*.26;',
     '    gl_FragColor=vec4(.22,.64,1.,halo); return;',
     '  }',
     '  float z=sqrt(max(0.0,1.0-r*r));',
@@ -115,7 +115,7 @@
     '  base=mix(base,detail,landWeight*valid*edge.x*edge.y);',
     '  float lit=.63+.37*max(0.,dot(vec3(p,z),normalize(vec3(-.35,.42,.84))));',
     '  vec3 col=base*lit*(.74+.26*z)+vec3(.01,.055,.12)*(1.-z);',
-    '  col+=vec3(.1,.48,.93)*.78*smoothstep(.95,.999,r);',
+    '  col+=vec3(.1,.48,.93)*.56*smoothstep(.987,.999,r);',
     '  gl_FragColor=vec4(col,1.-.1*smoothstep(.996,1.,r));',
     '}'
   ].join('\n');
@@ -125,6 +125,7 @@
     if (!gl) return null;
     const textureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const desktop = !mobile.matches && textureSize >= 2048;
+    const mobileHD = mobile.matches && textureSize >= 2048 && !navigator.connection?.saveData;
     const program = gl.createProgram();
     const buffer = gl.createBuffer();
     const layers = [];
@@ -217,7 +218,14 @@
       const far = tiles(home,w,h,finish,desktop);
       // Queue the tight view before the intermediate levels.
       const scale = textureSize >= 4096 && Math.max(w,h)*dpr > 2240 ? 2 : 1;
-      load(7,desktop && textureSize >= 3072 ? closeUp(visitor,w,h,zoom,scale) : null);
+      const land = mobileHD || (desktop && textureSize >= 3072);
+      load(7,land ? closeUp(visitor,w,h,zoom,mobileHD ? 0 : scale) : null);
+      // Keep the wide layer small. Spend pixels on the regional view during
+      // the handoff to Cloudflare, under the tighter satellite crop.
+      if (mobileHD && near.length) {
+        const mid = near[Math.max(0,near.length-2)];
+        mid.url += '&q=hd';
+      }
       load(5,near.length > 2 ? near.shift() : null);
       load(1,near[0]); load(2,near[1]);
       // Avoid a duplicate level when both endpoints share a map tile.
@@ -248,7 +256,10 @@
     }
     function ready(age) {
       const globe = Number.isFinite(layers[0].loaded) || Number.isFinite(layers[6].loaded);
-      if (!desktop) return globe || age > 1450;
+      if (!desktop) {
+        if (layers[7].image && age < 2750) return false;
+        return globe || age > 1450;
+      }
       if (layers[7].image && age < 4200) return false;
       return (globe && !layers[6].image) || age > 1800;
     }
@@ -387,10 +398,10 @@
     // Begin with a slow globe turn while the close-up is in transit.
     // Stop short of an enlarged Blue Marble crop if satellite data is late.
     center.lon -= 24*(1-seg(t,0,.97))*Math.exp(-age/1250);
-    const detail = !renderer || mobile.matches ? 1 : renderer.landWeight(now);
-    const target = zoomBetween(Math.min(zoom,34500),zoom,detail);
+    const detail = !renderer ? 1 : renderer.landWeight(now);
+    const target = zoomBetween(Math.min(zoom,mobile.matches ? 16500 : 34500),zoom,detail);
     let radius = zoomBetween(wide,Math.max(target,wide),seg(t,.18,1.82));
-    radius = zoomBetween(radius,nearView,seg(t,2.44,3.64));
+    radius = zoomBetween(radius,Math.min(target,nearView),seg(t,2.44,3.64));
     radius = zoomBetween(radius,farView,seg(t,4.52,5.42));
     radius = zoomBetween(radius,finish,seg(t,6.42,7.68));
     ctx.clearRect(0,0,w,h);

@@ -55,7 +55,11 @@
   }
   wallpaper.onload=()=>{
     sample();track(document);
-    addEventListener('scroll',queue,{passive:true});
+    let timer=0;
+    addEventListener('scroll',()=>{
+      if(innerWidth>820) return queue();
+      if(!timer) timer=setTimeout(()=>{timer=0;queue();},80);
+    },{passive:true});
     addEventListener('resize',sample);
     document.getElementById('journey')?.addEventListener('close',queue);
     document.addEventListener('htmx:afterSwap',event=>track(event.target));

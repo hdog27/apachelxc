@@ -110,3 +110,12 @@ test('satellite crops stay inside world bounds near the dateline', () => {
     assert.ok(x >= -180 && y >= -90 && x+dx <= 180.000001 && y+dy <= 90.000001);
   }
 });
+
+test('phone close-ups use a fitted satellite crop and keep the server view broad', () => {
+  const p = {lat:39.04,lon:-77.49,accuracyKm:20};
+  const zoom=route.visitorScale(390,844,p);
+  const crop=route.closeUp(p,390,844,zoom,0);
+  assert.match(crop.url,/shape=tall&scale=0&/);
+  assert.ok(crop.coverageScale*zoom > 1.2);
+  assert.equal(route.closeUp(route.home,390,844,route.homeScale(390,844),0),null);
+});

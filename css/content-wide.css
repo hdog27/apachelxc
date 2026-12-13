@@ -176,10 +176,7 @@
 }
 
 .wide-content-page .davies-gallery {
-  display:grid;
-  grid-template-columns:repeat(2, minmax(0, 1fr));
-  gap:16px;
-  width:min(100%, 920px);
+  width:min(100%, 660px);
   margin:22px auto 26px;
 }
 .wide-content-page .davies-photo {
@@ -198,16 +195,4 @@
   left:0;
   top:50%;
   transform:translateY(-50%);
-}
-
-.wide-content-page .davies-group img {
-  width:112%;
-  height:112%;
-  left:-12%;
-  top:-12%;
-  transform:none;
-  object-fit:cover;
-}
-@media (max-width:600px) {
-  .wide-content-page .davies-gallery { gap:8px; }
 }
