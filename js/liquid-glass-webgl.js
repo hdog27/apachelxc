@@ -47,6 +47,7 @@
     uniform float uThickness;
     uniform float uIOR;
     uniform float uBlur;
+    uniform bool uEdgeOnly;
     uniform float uSpecular;
     uniform float uTint;
     uniform float uShadow;
@@ -127,6 +128,9 @@
       // of being capped by the CSS corner radius (~18-22px on most cards).
       float maxBezel = max(1.0, min(halfSize.x, halfSize.y) * 0.42);
       float bezel = min(uBezel, maxBezel);
+      // The flat interior has zero displacement. Let CSS composite the
+      // real fixed wallpaper there, even between JavaScript frames.
+      if (uEdgeOnly && distFromEdge >= bezel) discard;
       float t = clamp(distFromEdge / bezel, 0.0, 1.0);
 
       float h = surfaceHeight(t);
@@ -165,7 +169,7 @@
                        (1.0 - smoothstep(2.0, 5.0, distFromEdge));
       color += vec3(innerRim * 0.15 * uSpecular);
 
-      color = mix(color, vec3(1.0), uTint);
+      if (!uEdgeOnly) color = mix(color, vec3(1.0), uTint);
 
       float alpha = smoothstep(0.0, 1.5, distFromEdge);
       gl_FragColor = vec4(color, alpha);
@@ -239,13 +243,17 @@
     canvas.id = 'liquid-glass-stage';
     canvas.setAttribute('aria-hidden', 'true');
 
-    const mobileDocumentMode = isCyberLabMobile();
-    const mobileShell = mobileDocumentMode ? document.querySelector('.cyber-shell') : null;
+    const mobileShell = window.matchMedia('(max-width: 820px)').matches
+      ? document.querySelector('body.cyberlab .cyber-shell, body.projects-page .projects-shell') : null;
+    const mobileDocumentMode = !!mobileShell;
+    let stageOffset = 0;
 
     document.body.insertBefore(wallpaper, document.body.firstChild);
 
     if (mobileDocumentMode && mobileShell) {
       canvas.classList.add('liquid-mobile-document-stage');
+      mobileShell.classList.add('glass-scroll-shell');
+      wallpaper.classList.add('glass-scroll-wallpaper');
       mobileShell.insertBefore(canvas, mobileShell.firstChild);
     } else {
       document.body.insertBefore(canvas, wallpaper.nextSibling);
@@ -330,6 +338,7 @@
 
     function measureCardGeometry() {
       const page = viewportPageOffset();
+      const shell = mobileShell?.getBoundingClientRect();
       cardGeometry.clear();
       lastMobileFrame="";
 
@@ -339,8 +348,8 @@
         const style = getComputedStyle(card);
 
         cardGeometry.set(card, {
-          left: rect.left + page.x,
-          top: rect.top + page.y,
+          left: rect.left + (shell ? -shell.left : page.x),
+          top: rect.top + (shell ? -shell.top : page.y),
           width: rect.width,
           height: rect.height,
           radius: Math.max(1, parseFloat(style.borderTopLeftRadius) || 20)
@@ -380,6 +389,7 @@
     let geometryTimer = 0;
     let rafId = 0;
 
+    const edgeOnly = gl.getUniformLocation(program,'uEdgeOnly');
     const viewportLimit = gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [8192, 8192];
     const maxWidth = Number(viewportLimit[0]) || 8192;
     const maxHeight = Number(viewportLimit[1]) || 8192;
@@ -396,7 +406,7 @@
           maxWidth / Math.max(1, stageRect.width),
           maxHeight / Math.max(1, stageRect.height)
         );
-        dpr = Math.max(0.75, dpr);
+
       }
 
       const width = Math.max(1, Math.round(stageRect.width * dpr));
@@ -421,10 +431,23 @@
       rafId = 0;
       if (!running || !canvas.isConnected || document.hidden) return;
 
-      // One viewport measurement remains, but card layout is no longer queried
-      // during scrolling. Their document-space boxes are cached and translated
-      // with the current page offset instead.
-      const stageRect = canvas.getBoundingClientRect();
+      // The mobile canvas rides in the same scrolling layer as the cards.
+      // Keep a buffer on both sides so native scrolling can advance while
+      // JS is busy. Rebase only after using half the available margin.
+      const shell = mobileShell?.getBoundingClientRect();
+      const backdrop = mobileShell && wallpaper.getBoundingClientRect();
+      let stageRect;
+      if (shell) {
+        const height = Math.min(shell.height, Math.ceil(backdrop.height * 1.65));
+        const margin = (height - backdrop.height) / 2;
+        const desired = Math.max(0, Math.min(shell.height-height, -shell.top-margin));
+        if (Math.abs(desired-stageOffset) > Math.max(0,margin*.5) || stageOffset+height>shell.height) {
+          stageOffset = Math.round(desired);
+          canvas.style.transform = 'translate3d(0,' + stageOffset + 'px,0)';
+        }
+        if (canvas.style.height !== height+'px') canvas.style.height = height+'px';
+        stageRect = {left:shell.left, top:shell.top+stageOffset, width:shell.width, height};
+      } else stageRect = canvas.getBoundingClientRect();
       if (stageRect.width <= 1 || stageRect.height <= 1) {
         requestNextFrame();
         return;
@@ -450,8 +473,10 @@
       gl.clear(gl.COLOR_BUFFER_BIT);
 
       gl.uniform2f(u.resolution, stageRect.width, stageRect.height);
-      gl.uniform2f(u.sampleResolution, window.innerWidth || stageRect.width, window.innerHeight || stageRect.height);
-      gl.uniform2f(u.canvasViewportOrigin, stageRect.left, stageRect.top);
+      gl.uniform1i(edgeOnly, mobileDocumentMode ? 1 : 0);
+      gl.uniform2f(u.sampleResolution, backdrop?.width || window.innerWidth || stageRect.width,
+        backdrop?.height || window.innerHeight || stageRect.height);
+      gl.uniform2f(u.canvasViewportOrigin, stageRect.left-(backdrop?.left || 0), stageRect.top-(backdrop?.top || 0));
       gl.uniform1f(u.thickness, SETTINGS.thickness);
       gl.uniform1f(u.bezel, SETTINGS.bezel);
       gl.uniform1f(u.ior, SETTINGS.ior);
@@ -463,31 +488,13 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
 
-      const shellRect = mobileDocumentMode && mobileShell ? mobileShell.getBoundingClientRect() : null;
       for (const card of cards) {
         if (!card.isConnected) continue;
-
-        // On Cyber Lab mobile the canvas itself scrolls with .cyber-shell.
-        // Geometry is therefore document-relative and no JS scroll offset is
-        // needed to keep the refractive surface attached to the DOM card.
-        let left, top, width, height, radius;
-        if (mobileDocumentMode && mobileShell) {
-          const rect = card.getBoundingClientRect();
-          const style = getComputedStyle(card);
-          left = rect.left - shellRect.left;
-          top = rect.top - shellRect.top;
-          width = rect.width;
-          height = rect.height;
-          radius = Math.max(1, parseFloat(style.borderTopLeftRadius) || 20);
-        } else {
-          const geometry = cardGeometry.get(card);
-          if (!geometry) continue;
-          left = geometry.left - page.x - stageRect.left;
-          top = geometry.top - page.y - stageRect.top;
-          width = geometry.width;
-          height = geometry.height;
-          radius = geometry.radius;
-        }
+        const geometry = cardGeometry.get(card);
+        if (!geometry) continue;
+        const left = shell ? geometry.left : geometry.left - page.x - stageRect.left;
+        const top = shell ? geometry.top-stageOffset : geometry.top - page.y - stageRect.top;
+        const {width,height,radius} = geometry;
         const right = left + width;
         const bottom = top + height;
 
@@ -560,7 +567,7 @@
 
     let resizeObserver = null;
     if ('ResizeObserver' in window) {
-      resizeObserver = new ResizeObserver(() => scheduleGeometryMeasure(40));
+      resizeObserver = new ResizeObserver(() => mobileShell ? measureCardGeometry() : scheduleGeometryMeasure(40));
       cards.forEach((card) => resizeObserver.observe(card));
       resizeObserver.observe(document.documentElement);
     }
