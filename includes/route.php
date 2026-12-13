@@ -1,5 +1,12 @@
 <?php
 // A personalized illustration, never an IP address in a shared map URL.
+// Close the overlay in place so deep links, query strings and scroll position survive.
+$journeyDestination = [
+    'index' => 'Cyber Lab', 'homelab' => 'Homelab', 'projects' => 'Projects',
+    'network' => 'Network', 'teaching' => 'Workshops', 'contact' => 'Contact',
+    'safe' => 'Site Safety', 'shop' => 'Shop', 'start' => 'Get Started',
+    'websites' => 'My Other Websites',
+][$current_page] ?? null;
 $routePayload = [
     'lat' => $latitude,
     'lon' => $longitude,
@@ -51,12 +58,11 @@ $routePayload = [
       <p class="journey-path"></p>
       <div>
         <button type="button" id="journey-replay">Replay</button>
-        <a href="/homelab#rack">Explore the rack →</a>
+        <button type="button" id="journey-continue">Continue<?= $journeyDestination ? ' to ' . htmlspecialchars($journeyDestination) : '' ?> →</button>
       </div>
     </div>
   </section>
   <div class="journey-controls">
-    <label><input type="checkbox" id="journey-auto"> Play on my first visit each session</label>
-    <small>Illustrated route · IP estimate · NASA imagery</small>
+    <small>Illustrated route · NASA Blue Marble<span id="journey-credits" hidden> and USGS/NASA Landsat imagery (WELD)</span></small>
   </div>
 </dialog>

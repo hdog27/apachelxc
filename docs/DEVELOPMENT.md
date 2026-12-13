@@ -45,7 +45,11 @@ Open http://127.0.0.1:8000/. PHP's development server does not process `.htacces
 
 ## Connection player
 
-The route player is available on each shared page. Leave personalized HTML private and uncached. Map requests contain integer grid coordinates and zoom levels only. The PHP proxy fetches a fixed Blue Marble layer over HTTPS, checks the JPEG dimensions and stores up to 256 cache entries in a private temporary directory. The base world map remains usable if that service is down. The animation starts on request unless the visitor opts into automatic playback. Reduced motion defaults to a static rack view.
+The shared header opens the route on a first visit or a fresh direct or external entry. On-site clicks in the same tab, reloads and history navigation skip autoplay. The modal closes in place and preserves the requested URL. Reduced motion opens the static rack view with manual replay available.
+
+Leave personalized HTML private and uncached. The map endpoint accepts a fixed quality preset and, for regional images, integer grid coordinates. The server downloads JPEGs from Wikimedia and NASA GIBS. It checks dimensions and size and caches them under a private temporary directory for 30 days. The slot limits allow up to 96 mobile, 40 desktop regional, 16 Landsat and two global images. Requests never send the visitor’s IP or request headers upstream.
+
+Desktop draws at native display density through 4K, with an 8K globe, overlapping 2048-pixel Blue Marble layers and a separate 3072 × 1536 Landsat WELD close-up where coverage permits. The 2048-pixel local globe stays available if a service fails. Phones use the smaller globe and 1024-pixel regional tiles. Only the network end can zoom to satellite scale. The server view retains a fixed, generalized circle.
 
 Cloudflare Tunnel and the proxy trust boundary are configured on the host. The public HTTPS redirect checks the visitor protocol only on hmax.space. A port-based redirect on the local Apache listener could create a loop. The local MaxMind lookup reads database files. The IP2Location lookup uses outbound HTTPS.
 

@@ -1,4 +1,4 @@
-// Shared by the small Cobe globe and the optional request player.
+// Shared by the small Cobe globe and the request player.
 // Edge codes mark representative metropolitan areas.
 (function () {
   'use strict';
@@ -66,20 +66,25 @@
   // destination or its camera from visitor data, hostname or geolocation.
   const home = Object.freeze({ lat: 44.47, lon: -71.57 });
   const homeKm = 200 * 1.609344;
-  function visitorScale(width, height, data) {
+  function visitorScale(width, height, data, desktop = false) {
     const small = Math.min(width, height);
     if (data.conflict) return small * .68;
     if (!data.accuracyKm) return small * 1.35;
     // Respect the footprint of the source imagery, even with a tiny radius.
-    return Math.min(70000, small * .255 / Math.sin(Math.max(1, data.accuracyKm) / 6371));
+    return Math.min(desktop ? 155000 : 70000, small * .255 / Math.sin(Math.max(1, data.accuracyKm) / 6371));
   }
   function homeScale(width, height) {
     return Math.min(114, Math.min(width, height) * .21) / Math.sin(homeKm / 6371);
   }
 
-  // Select a fine tile that overfills the view plus a coarser transition
-  // level. Longitude expands towards the poles. Snap to 1/8 of a tile.
-  function tiles(point, width, height, radius) {
+  function renderScale(width, height, dpr, mobile) {
+    const area = Math.max(1, width * height);
+    if (mobile) return Math.min(dpr || 1, 2, Math.sqrt(3700000 / area));
+    // Full device pixels through 4K/5K. Keep each canvas within GPU limits.
+    return Math.min(dpr || 1, Math.sqrt(16777216 / area), 8192 / Math.max(width, height, 1));
+  }
+  // Snap the overlapping levels to eighths of a tile.
+  function tiles(point, width, height, radius, desktop = false) {
     if (!point || radius <= Math.hypot(width, height) / 2) return [];
     const latSpan = 2 * deg(Math.asin(height / (2 * radius)));
     const extreme = Math.min(89, Math.abs(point.lat) + latSpan / 2);
@@ -94,14 +99,39 @@
       const x = clamp(Math.round((point.lon + 180) / step), 4, 2 * units - 4);
       const y = clamp(Math.round((point.lat + 90) / step), 4, units - 4);
       return {
-        url: '/partials/earth-region?z=' + level + '&x=' + x + '&y=' + y,
+        url: '/partials/earth-region?z=' + level + '&x=' + x + '&y=' + y + (desktop ? '&q=hd' : ''),
         bounds: [(x - 4) * step - 180, (y - 4) * step - 90, step * 8, step * 8],
         // Fade based on coverage of both axes, not just camera time.
         coverageScale: rad(step * 8) * Math.min(Math.cos(rad(point.lat)) / width, 1 / height)
       };
     });
   }
-  const geometry = { COLOS, home, homeKm, visitorScale, homeScale, tiles, clamp, seg, rad, angularDistance, slerpPoint };
+
+  // A separate 2:1 Landsat view. The snapped bounds, including the crop
+  // in latitude, must stay identical to partials/earth-region.php.
+  function closeUp(point, width, height, radius) {
+    if (!point || Math.abs(point.lat) > 74 || radius <= Math.hypot(width, height)/2) return null;
+    const latSpan = 2 * deg(Math.asin(height / (2 * radius)));
+    const cosine = Math.cos(rad(Math.min(89, Math.abs(point.lat) + latSpan/2)));
+    const lonSpan = 2 * deg(Math.asin(Math.min(1,width / (2 * radius * cosine))));
+    const z = Math.min(8, Math.floor(Math.log2(180 / Math.max(1.42*lonSpan, 3.4*latSpan))));
+    if (z < 4) return null;
+    const units = 8 << z;
+    const step = 180 / units;
+    const x = clamp(Math.round((point.lon + 180) / step), 4, 2 * units - 4);
+    const y = clamp(Math.round((point.lat + 90) / step), 4, units - 4);
+    return {
+      url: '/partials/earth-region?z=' + z + '&x=' + x + '&y=' + y + '&q=land',
+      bounds: [(x - 4)*step - 180, (y - 2)*step - 90, step * 8, step * 4],
+      coverageScale: rad(step * 8) * Math.min(cosine / width, .5 / height)
+    };
+  }
+
+  function shouldStart(type, seen, internal) {
+    // A direct or external entry can start a fresh visit in an existing tab.
+    return type !== 'back_forward' && type !== 'reload' && (!seen || !internal);
+  }
+  const geometry = { COLOS, home, homeKm, visitorScale, homeScale, tiles, closeUp, renderScale, shouldStart, clamp, seg, rad, angularDistance, slerpPoint };
   if (typeof module !== 'undefined') module.exports = geometry;
   else window.hmaxRoute = geometry;
 })();

@@ -3,10 +3,6 @@
 
   var shell = document.querySelector('.cyber-shell');
   var labGrid = document.querySelector('.lab-grid');
-  var connectionPanel = document.querySelector('.connection-panel');
-  var routePanel = document.querySelector('.route-panel');
-  var routeSummary = routePanel && routePanel.querySelector('.route-summary');
-  var rayId = routePanel && routePanel.querySelector('.ray-id');
   var dashboard = document.querySelector('.dashboard-grid');
   var noisePanel = document.querySelector('.noise-panel');
   var projectPanel = document.querySelector('.project-panel');
@@ -14,7 +10,7 @@
   var controlsPanel = document.querySelector('.controls-panel');
   var currentlyPanel = document.querySelector('.currently-panel');
 
-  if (!shell || !labGrid || !connectionPanel || !routePanel || !dashboard || !noisePanel || !projectPanel || !fingerprintPanel) return;
+  if (!shell || !labGrid || !dashboard || !noisePanel || !projectPanel || !fingerprintPanel) return;
 
   function marker(name, node) {
     var m = document.createComment(name);
@@ -22,11 +18,8 @@
     return m;
   }
 
-  var routeSummaryHome = routeSummary ? marker('route-summary-home', routeSummary) : null;
-  var rayHome = rayId ? marker('ray-home', rayId) : null;
   var noiseHome = marker('noise-home', noisePanel);
   var projectHome = marker('project-home', projectPanel);
-  var mobileRoute = null;
   var mobile = false;
 
   function restoreAfter(markerNode, node) {
@@ -38,19 +31,6 @@
     if (mobile) return;
     mobile = true;
     document.body.classList.add('cyberlab-mobile-organized');
-
-    // One compact top story: demo + connection + request path.
-    if (routeSummary || rayId) {
-      mobileRoute = document.createElement('div');
-      mobileRoute.className = 'mobile-route-inline';
-      var routeLabel = document.createElement('span');
-      routeLabel.className = 'mobile-route-label';
-      routeLabel.textContent = 'REQUEST PATH';
-      mobileRoute.appendChild(routeLabel);
-      if (routeSummary) mobileRoute.appendChild(routeSummary);
-      if (rayId) mobileRoute.appendChild(rayId);
-      connectionPanel.appendChild(mobileRoute);
-    }
 
     // Put the two strongest live/interactive sections immediately after the top card.
     shell.insertBefore(noisePanel, fingerprintPanel);
@@ -65,11 +45,6 @@
     if (!mobile) return;
     mobile = false;
     document.body.classList.remove('cyberlab-mobile-organized');
-
-    restoreAfter(routeSummaryHome, routeSummary);
-    restoreAfter(rayHome, rayId);
-    if (mobileRoute) mobileRoute.remove();
-    mobileRoute = null;
 
     restoreAfter(noiseHome, noisePanel);
     restoreAfter(projectHome, projectPanel);

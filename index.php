@@ -82,7 +82,17 @@ require __DIR__ . '/includes/header.php';
         <div class="banner-flank" id="flank-r"></div>
       </div>
 
-      <p class="subtext">Live traffic to my server. Select the globe to follow your request.</p>
+      <div class="lab-path">
+        <button type="button" class="route-summary" data-open-route aria-haspopup="dialog"
+          aria-label="Replay the route from your network through Cloudflare to Apache LXC">
+          <span class="node-dot visitor" title="Your network"></span>
+          <span class="route-line"></span>
+          <span class="node-dot cloud" title="Cloudflare<?= $cfColo ? ' · ' . htmlspecialchars($cfColo) : '' ?>"></span>
+          <span class="route-line"></span>
+          <span class="node-dot home" title="Apache LXC"></span>
+        </button>
+        <?php if ($cfRay): ?><p class="ray-id">Ray ID <code><?= htmlspecialchars($cfRay) ?></code></p><?php endif; ?>
+      </div>
     </article>
 
     <article class="panel connection-panel">
@@ -109,21 +119,6 @@ require __DIR__ . '/includes/header.php';
       <p class="geo-note"><?= htmlspecialchars($estimate['note']) ?> This is a network estimate. The site never requests GPS.</p>
       <a class="data-note" href="/safe#privacy">What I log and share ↗</a>
     </article>
-  </section>
-
-  <section class="panel route-panel">
-    <div class="section-copy">
-      <p class="panel-label">CONNECTION PATH</p>
-      <h2>How your request reached my rack</h2>
-    </div>
-    <div class="route-summary" aria-label="Connection path summary">
-      <div class="route-node"><span class="node-dot visitor"></span><strong>YOUR NETWORK</strong><small><?= htmlspecialchars($displayLocation) ?></small></div>
-      <span class="route-line"></span>
-      <div class="route-node"><span class="node-dot cloud"></span><strong>CLOUDFLARE</strong><small><?= $cfColo ? 'Edge code ' . htmlspecialchars($cfColo) : 'Tunnel + edge network' ?></small></div>
-      <span class="route-line"></span>
-      <div class="route-node"><span class="node-dot home"></span><strong>HOMELAB</strong><small>New England · 200-mile region</small></div>
-    </div>
-    <?php if ($cfRay): ?><p class="ray-id">Request correlation ID: <code><?= htmlspecialchars($cfRay) ?></code></p><?php endif; ?>
   </section>
 
   <section class="panel fingerprint-panel">

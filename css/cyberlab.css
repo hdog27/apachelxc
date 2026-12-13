@@ -80,25 +80,43 @@ body.cyberlab {
 .connection-list div { display:grid; grid-template-columns:138px 1fr; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.08); }
 .connection-list dt { color:rgba(255,255,255,.48); font-size:12px; }
 .connection-list dd { margin:0; color:#fff; font-size:13px; font-weight:650; overflow-wrap:anywhere; }
-.location-note,.privacy-note,.ray-id,.latest-probe { color:rgba(255,255,255,.53)!important; font-size:12px!important; margin-top:12px; }
+.location-note,.privacy-note,.latest-probe { color:rgba(255,255,255,.53)!important; font-size:12px!important; margin-top:12px; }
 body .vpn-badge.vpn-yes { background:rgba(46,160,67,.28)!important; border:1px solid rgba(63,185,80,.55)!important; color:#7ee787!important; }
 body .vpn-badge.vpn-no { background:rgba(180,45,55,.28)!important; border:1px solid rgba(220,70,80,.55)!important; color:#ff9492!important; }
 .vpn-reason { font-size:12px!important; color:rgba(255,255,255,.55)!important; margin:7px 0 0; max-width:52ch; }
 
-.route-panel { display:grid; grid-template-columns:.85fr 1.15fr; gap:26px; align-items:center; }
 .section-copy p:last-child { color:rgba(255,255,255,.64); margin-bottom:0; }
-.route-summary { display:grid; grid-template-columns:1fr 72px 1fr 72px 1fr; align-items:center; gap:5px; }
-.route-node { min-width:0; text-align:center; display:grid; justify-items:center; gap:5px; }
-.route-node strong { font-size:10px; letter-spacing:.08em; }
-.route-node small { color:rgba(255,255,255,.48); font-size:9px; line-height:1.25; }
+.lab-intro-panel { display:flex; flex-direction:column; }
+.lab-intro-panel .banner-row { flex:1; margin:8px 0; }
+.lab-path { margin-top:auto; width:100%; text-align:center; }
+.lab-path .route-summary {
+  display:grid; grid-template-columns:12px 1fr 12px 1fr 12px; align-items:center;
+  background:none; border:0; margin:0 auto; width:min(76%,340px); min-height:44px;
+  gap:7px; padding:0; cursor:pointer; border-radius:12px;
+}
+.lab-path .route-summary:focus-visible { outline:2px solid #b3ffd9; }
+.lab-path .route-summary:hover .node-dot { transform:scale(1.24); }
 .node-dot { width:12px; height:12px; border-radius:50%; box-shadow:0 0 18px currentColor; }
 .node-dot.home { color:#58a6ff; background:#58a6ff; }
 .node-dot.cloud { color:#a371f7; background:#a371f7; }
 .node-dot.visitor { color:#7ee787; background:#7ee787; }
-.route-line { height:1px; background:linear-gradient(90deg,rgba(126,231,135,.2),rgba(255,255,255,.55),rgba(88,166,255,.2)); position:relative; }
-.route-line:after { content:''; position:absolute; top:-2px; left:0; width:5px; height:5px; border-radius:50%; background:#fff; box-shadow:0 0 10px #fff; animation:routePulse 1.8s linear infinite; }
-@keyframes routePulse { from{transform:translateX(0);opacity:0} 10%{opacity:1} 90%{opacity:1} to{transform:translateX(68px);opacity:0} }
-.ray-id { grid-column:1/-1; text-align:right; margin-bottom:0!important; }
+.route-line {
+  height:2px; position:relative;
+  background:linear-gradient(90deg,#91f4bf70,#ffffffaa,#c09fff80);
+}
+.route-line:nth-of-type(4) { background:linear-gradient(90deg,#c09fff80,#ffffffaa,#7dbfff85); }
+.route-line::after {
+  content:""; position:absolute; top:50%; left:0; width:5px; height:5px; border-radius:50%;
+  transform:translate(-50%,-50%); background:#fff; box-shadow:0 0 9px #fff;
+  opacity:0; animation:routePulse 2.5s linear infinite;
+}
+.route-line:nth-of-type(4)::after { animation-delay:1.25s; }
+@keyframes routePulse { 0% { left:0; opacity:0; } 5%,44% { opacity:1; } 50%,100% { left:100%; opacity:0; } }
+.lab-path .ray-id {
+  margin:0 auto 5px; text-align:center; color:#e6f2ff; font-size:12px; line-height:1.5;
+  text-shadow:0 1px 3px #081322; overflow-wrap:anywhere;
+}
+.ray-id code { font:inherit; font-family:ui-monospace,monospace; margin-left:4px; }
 
 .fingerprint-panel .device-box { text-align:left; line-height:1.75; color:#ff7b72; font-size:.8rem; word-break:break-word; background:rgba(0,0,0,.24); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:16px; }
 .fingerprint-panel .device-box strong { color:#fff; font-weight:500; }
@@ -133,14 +151,6 @@ body .vpn-badge.vpn-no { background:rgba(180,45,55,.28)!important; border:1px so
 .threat-map { position:relative; width:100%; aspect-ratio:700/322; border-radius:14px; overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,.2); }
 .threat-map iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 .gallery-grid--single img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; display:block; }
-
-.route-intro { position:fixed; inset:0; z-index:5000; overflow:hidden; background:radial-gradient(circle at 50% 45%,#0b284b 0%,#06101e 42%,#020509 100%); transition:opacity .4s ease,visibility .4s ease; }
-.route-intro.done { opacity:0; visibility:hidden; }
-#route-canvas { position:absolute; inset:0; width:100%; height:100%; }
-.route-intro-copy { position:absolute; left:50%; bottom:7vh; transform:translateX(-50%); text-align:center; width:min(92vw,700px); }
-.route-intro-copy .route-kicker { display:block; color:#7ee787; font-size:10px; letter-spacing:.18em; font-weight:800; margin-bottom:7px; }
-.route-intro-copy strong { display:block; color:#fff; font-size:clamp(16px,2vw,24px); }
-.route-intro-copy small { display:block; color:rgba(255,255,255,.48); margin-top:7px; font-size:11px; }
 
 /* --- v2 cybersec detail panels ----------------------------------------- */
 .exposure-wrap { margin-top:16px; padding:15px; border:1px solid rgba(255,255,255,.08); border-radius:14px; background:rgba(0,0,0,.16); }
@@ -205,7 +215,7 @@ body .vpn-badge.vpn-no { background:rgba(180,45,55,.28)!important; border:1px so
   .control-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:820px) {
-  .lab-grid,.dashboard-grid,.route-panel { grid-template-columns:1fr; }
+  .lab-grid,.dashboard-grid { grid-template-columns:1fr; }
   .lab-intro-panel,.connection-panel { min-height:0; }
   .currently-panel { align-items:flex-start; flex-direction:column; }
   .build-chips { justify-content:flex-start; }
@@ -222,8 +232,7 @@ body .vpn-badge.vpn-no { background:rgba(180,45,55,.28)!important; border:1px so
   .flank-item b { font-size:7px; }
   .connection-list div { grid-template-columns:110px 1fr; gap:8px; }
   .connection-panel .ip-highlight { font-size:clamp(23px,8vw,31px); }
-  .route-summary { grid-template-columns:1fr 34px 1fr 34px 1fr; }
-  .route-node small { display:none; }
+  .lab-path .ray-id { font-size:11px; }
   .noise-stats { gap:6px; }
   .noise-stats div { padding:10px 7px; }
   .noise-stats strong { font-size:18px; }
@@ -231,7 +240,6 @@ body .vpn-badge.vpn-no { background:rgba(180,45,55,.28)!important; border:1px so
   .probe-row { grid-template-columns:minmax(90px,1fr) 70px 30px; gap:7px; }
   .media-row { grid-template-columns:1fr; }
   .gallery-grid--single { max-width:240px; margin:0 auto; }
-  .route-intro-copy { bottom:9vh; }
   .capability-grid,.taxonomy-grid,.control-grid,.protocol-cards { grid-template-columns:1fr; }
   .header-viewer > div { grid-template-columns:1fr; gap:3px; }
   .exposure-heading { align-items:flex-start; flex-direction:column; }

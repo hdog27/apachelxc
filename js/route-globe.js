@@ -1,10 +1,10 @@
-// No map image, canvas context or animation frame until someone opts in.
+// Open once on entry. Closing the dialog always reveals the original document.
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
   const dialog = $('journey');
   if (!dialog || !window.hmaxRoute) return;
-  const { COLOS, home, homeKm, visitorScale, homeScale, tiles, clamp, seg, rad, angularDistance, slerpPoint } = window.hmaxRoute;
+  const { COLOS, home, homeKm, visitorScale, homeScale, tiles, closeUp, renderScale, shouldStart, clamp, seg, rad, angularDistance, slerpPoint } = window.hmaxRoute;
   const data = JSON.parse($('route-data').textContent);
   const visitor = Number.isFinite(data.lat) && Number.isFinite(data.lon) ? data : null;
   const pair = COLOS[data.cfColo];
@@ -16,7 +16,10 @@
   const caption = dialog.querySelector('.journey-caption');
   const end = dialog.querySelector('.journey-end');
   const photo = end.querySelector('img');
-  const auto = $('journey-auto');
+  const controls = dialog.querySelector('.journey-controls');
+  const credits = $('journey-credits');
+  const continueButton = $('journey-continue');
+  const mobile = matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)');
   const skip = $('journey-skip');
   const earth = $('journey-earth');
   const track = $('journey-track');
@@ -30,20 +33,20 @@
   const green = '#87ffc7', amber = '#ffce82', blue = '#88ccff';
 
   // The base and the overlapping levels share a single orthographic
-  // projection. Fade the outer quarter of each tile spatially and fade the
+  // projection. Fade the outer edges of each tile spatially and fade the
   // whole level in time and scale. No hard texture switch at the rim.
   const vertex = 'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}';
   const fragment = [
     'precision highp float;',
     'uniform vec2 center, aim;',
-    'uniform float radius, ready;',
-    'uniform sampler2D world,near1,near2,far1,far2,overview;',
-    'uniform vec4 box1,box2,box3,box4,box5,weights;',
+    'uniform float radius, ready, worldWeight, landWeight;',
+    'uniform sampler2D world,near1,near2,far1,far2,overview,worldHD,land;',
+    'uniform vec4 box1,box2,box3,box4,box5,box7,weights;',
     'uniform float overviewWeight;',
     'vec3 layer(vec3 base, sampler2D atlas, vec2 point, vec4 box, float weight) {',
     '  vec2 uv=(point-box.xy)/box.zw;',
     '  vec2 border=min(uv,1.0-uv);',
-    '  vec2 feather=smoothstep(vec2(0.0),vec2(0.23),border);',
+    '  vec2 feather=smoothstep(vec2(0.0),vec2(0.17),border);',
     '  return mix(base,texture2D(atlas,uv).rgb,weight*feather.x*feather.y);',
     '}',
     'void main(){',
@@ -59,11 +62,17 @@
     '  vec2 ll=degrees(vec2(atan(v.y,v.x),asin(clamp(v.z,-1.0,1.0))));',
     '  vec2 uv=ll/vec2(360.0,180.0)+0.5;',
     '  vec3 base=mix(vec3(.018,.105,.19),texture2D(world,uv).rgb,ready);',
+    '  base=mix(base,texture2D(worldHD,uv).rgb,worldWeight);',
     '  base=layer(base,overview,ll,box5,overviewWeight);',
-    '  base=layer(base,near1,ll,box1,weights.x);',
-    '  base=layer(base,near2,ll,box2,weights.y);',
     '  base=layer(base,far1,ll,box3,weights.z);',
     '  base=layer(base,far2,ll,box4,weights.w);',
+    '  base=layer(base,near1,ll,box1,weights.x);',
+    '  base=layer(base,near2,ll,box2,weights.y);',
+    '  vec2 detailUV=(ll-box7.xy)/box7.zw;',
+    '  vec2 edge=smoothstep(vec2(0.),vec2(.145,.08),min(detailUV,1.-detailUV));',
+    '  vec3 detail=texture2D(land,detailUV).rgb;',
+    '  float valid=smoothstep(.01,.07,max(detail.r,max(detail.g,detail.b)));',
+    '  base=mix(base,detail,landWeight*valid*edge.x*edge.y);',
     '  float lit=.63+.37*max(0.,dot(vec3(p,z),normalize(vec3(-.35,.42,.84))));',
     '  vec3 col=base*lit*(.74+.26*z)+vec3(.01,.055,.12)*(1.-z);',
     '  col+=vec3(.1,.48,.93)*.78*smoothstep(.95,.999,r);',
@@ -74,6 +83,8 @@
   function makeRenderer() {
     const gl = earth.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
     if (!gl) return null;
+    const textureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const desktop = !mobile.matches && textureSize >= 2048;
     const program = gl.createProgram();
     const buffer = gl.createBuffer();
     const layers = [];
@@ -109,11 +120,11 @@
       const loc = gl.getAttribLocation(program, 'a');
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const name of ['center','aim','radius','ready','weights','box1','box2','box3','box4','box5','overviewWeight']) {
+      for (const name of ['center','aim','radius','ready','weights','box1','box2','box3','box4','box5','box7','overviewWeight','landWeight','worldWeight']) {
         uniforms[name] = gl.getUniformLocation(program, name);
       }
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      ['world','near1','near2','far1','far2','overview'].forEach((name,i) => {
+      ['world','near1','near2','far1','far2','overview','worldHD','land'].forEach((name,i) => {
         const tex = gl.createTexture();
         layers.push({ tex, loaded: Infinity });
         gl.activeTexture(gl.TEXTURE0+i);
@@ -124,7 +135,7 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([5,24,45,255]));
-        if (i) gl.uniform4f(uniforms['box'+i], 0,0,1,1);
+        if (i && i !== 6) gl.uniform4f(uniforms['box'+i], 0,0,1,1);
       });
     } catch (_) { destroy(); return null; }
     function load(i, spec) {
@@ -133,35 +144,51 @@
       if (l.url === spec?.url) return;
       if (l.image) l.image.onload = l.image.onerror = null;
       l.loaded = Infinity;
+      l.image = null;
       l.url = spec?.url;
       if (!spec) return;
       const img = l.image = new Image();
+      img.fetchPriority = i === 7 || i === 6 || i === 0 ? 'high' : 'auto';
+      img.onerror = () => {
+        if (!alive || img !== l.image) return;
+        l.image = null;
+        if (spec.fallback) load(i, spec.fallback);
+      };
       img.onload = () => {
         if (!alive || img !== l.image) return;
         gl.activeTexture(gl.TEXTURE0+i);
         gl.bindTexture(gl.TEXTURE_2D, l.tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+        if (gl.getError() !== gl.NO_ERROR) { img.onerror(); return; }
         if (!(img.width & (img.width-1)) && !(img.height & (img.height-1))) {
           gl.generateMipmap(gl.TEXTURE_2D);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         }
         if (spec.bounds) gl.uniform4fv(uniforms['box'+i],spec.bounds);
+        if (i === 7) credits.hidden = false;
         l.loaded = performance.now();
         l.image = null;
       };
-      img.onerror = () => { l.image = null; };
       img.src = spec.url;
     }
     function detail() {
-      const near = tiles(visitor,w,h,zoom);
-      const far = tiles(home,w,h,finish);
-      load(5, near.length > 2 ? near.shift() : null);
+      const near = tiles(visitor,w,h,zoom,desktop);
+      const far = tiles(home,w,h,finish,desktop);
+      // Queue the tight view before the intermediate levels.
+      load(7,desktop && textureSize >= 3072 ? closeUp(visitor,w,h,zoom) : null);
+      load(5,near.length > 2 ? near.shift() : null);
       load(1,near[0]); load(2,near[1]);
-      load(3,far[0]); load(4,far[1]);
+      // Avoid a duplicate level when both endpoints share a map tile.
+      load(3,far[0]?.url === layers[5].url ? null : far[0]); load(4,far[1]);
     }
     load(0, { url: '/images/earth-mobile-2048.jpg' });
     detail();
-    function draw(center, radius, t, now) {
+    if (desktop && textureSize >= 4096) {
+      const medium = { url: '/partials/earth-region?q=world4' };
+      load(6, textureSize >= 8192 ? { url: '/partials/earth-region?q=world', fallback: medium } : medium);
+    }
+    function draw(center, radius, now) {
       gl.viewport(0,0,earth.width,earth.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uniforms.center,cx*dpr,(h-cy)*dpr);
@@ -169,18 +196,22 @@
       gl.uniform1f(uniforms.radius,radius*dpr);
       const fade = i => seg(now-layers[i].loaded,0,420);
       gl.uniform1f(uniforms.ready,fade(0));
-      const near = 1-seg(t,2.6,3.55);
-      const far = seg(t,5.9,7.25);
-      // A high-detail square must never pop into an otherwise soft view.
-      // Wide levels fill in first. Each finer level reaches full contrast
-      // only once it extends well beyond the visible area.
-      const opacity = i => fade(i)*seg(radius*layers[i].coverage,.42,1.58);
-      gl.uniform1f(uniforms.overviewWeight,opacity(5)*near);
-      gl.uniform4f(uniforms.weights,
-        opacity(1)*near,opacity(2)*near,opacity(3)*far,opacity(4)*far);
+      gl.uniform1f(uniforms.worldWeight,fade(6));
+      // Keep regional detail throughout the Cloudflare leg. A level fades
+      // with its projected footprint instead of disappearing on a timer.
+      const opacity = i => fade(i)*seg(radius*layers[i].coverage,.34,1.28);
+      gl.uniform1f(uniforms.overviewWeight,opacity(5));
+      gl.uniform4f(uniforms.weights,opacity(1),opacity(2),opacity(3),opacity(4));
+      gl.uniform1f(uniforms.landWeight,opacity(7));
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
-    return { draw, destroy, detail, baseReady: () => layers[0].loaded !== Infinity };
+    function ready(age) {
+      const globe = Number.isFinite(layers[0].loaded) || Number.isFinite(layers[6].loaded);
+      if (!desktop) return globe || age > 1450;
+      if (layers[7].image && age < 4200) return false;
+      return (globe && !layers[6].image) || age > 1800;
+    }
+    return { draw, destroy, detail, ready, landWeight: now => seg(now - layers[7].loaded,0,480) };
   }
 
   function resize() {
@@ -188,14 +219,14 @@
     w = stage.clientWidth; h = stage.clientHeight;
     cx = w*.5; cy = h*(h < 540 ? .425 : .43);
     size = Math.min(w,h);
-    dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3700000 / Math.max(1,w*h)));
+    dpr = renderScale(w,h,devicePixelRatio,mobile.matches);
     for (const canvas of [earth,track]) {
       canvas.width = Math.round(w*dpr);
       canvas.height = Math.round(h*dpr);
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
     wide = size*.32;
-    zoom = visitor ? visitorScale(w,h,data) : wide;
+    zoom = visitor ? visitorScale(w,h,data,!mobile.matches) : wide;
     finish = homeScale(w,h);
     renderer?.detail();
   }
@@ -276,8 +307,10 @@
   function zoomBetween(a,b,u) { return a*Math.pow(b/a,u); }
   function animate(now) {
     if (!active) return;
-    if (!started && (!renderer || renderer.baseReady() || now-opened > 1450)) started=now;
-    const t=started ? (now-started)/1000 : 0;
+    const age = now-opened;
+    if (!started && (!renderer || renderer.ready(age))) started=now;
+    const elapsed = started ? (now-started)/1000 : 0;
+    const t = elapsed - Math.min(.65,Math.max(0,elapsed-1.9));
     if (t>=8.65) { complete(); return; }
     const first=visitor || edge || home;
     const via=edge || first;
@@ -287,12 +320,17 @@
     const nearView = Math.min(size*2.8,Math.max(wide,size*.29/firstLeg));
     const farView = Math.min(size*2.2,Math.max(wide,size*.29/secondLeg));
     const center = t < 5.05 ? slerpPoint(first,via,a) : slerpPoint(via,home,b);
-    let radius = zoomBetween(wide,Math.max(zoom,wide),seg(t,.18,1.82));
+    // Begin with a slow globe turn while the close-up is in transit.
+    // Stop short of an enlarged Blue Marble crop if satellite data is late.
+    center.lon -= 24*(1-seg(t,0,.97))*Math.exp(-age/1250);
+    const detail = !renderer || mobile.matches ? 1 : renderer.landWeight(now);
+    const target = zoomBetween(Math.min(zoom,34500),zoom,detail);
+    let radius = zoomBetween(wide,Math.max(target,wide),seg(t,.18,1.82));
     radius = zoomBetween(radius,nearView,seg(t,2.44,3.64));
     radius = zoomBetween(radius,farView,seg(t,4.52,5.42));
     radius = zoomBetween(radius,finish,seg(t,6.42,7.68));
     ctx.clearRect(0,0,w,h);
-    if (renderer) renderer.draw(center,radius,t,now);
+    if (renderer) renderer.draw(center,radius,now);
     else {
       // The route and the illustrated endpoints also work without WebGL.
       circle({x:cx,y:cy},radius,'#0e3957',true);
@@ -306,12 +344,13 @@
     const v=visitor && project(visitor,center,radius);
     const c=edge && project(edge,center,radius);
     const o=project(home,center,radius);
-    if (t<3.25 && visitor) region(radius,data.accuracyKm,green,1-seg(t,2.75,3.25));
+    if (t<3.25 && visitor) region(radius,data.accuracyKm,green,seg(t,.97,1.32)*(1-seg(t,2.75,3.25)));
     if (t>=6.72) region(radius,homeKm,blue,seg(t,6.72,7.34));
     if (edge) leg(visitor,edge,a,center,radius,green);
     leg(edge || visitor,home,b,center,radius,blue);
-    if (t<6.2) pin(v,green,t);
-    if (t>3.25 && t<6.72) pin(c,amber,t);
+    const joined = v?.visible && c?.visible && Math.hypot(v.x-c.x,v.y-c.y)<38;
+    if (t<6.2 && (!joined || t<3.34)) pin(v,green,t);
+    if (t>=3.34 && t<6.72) pin(c,amber,t);
     if (t<3.34) {
       step(1,visitor ? data.location : 'Network location unavailable',data.note);
       label(v,originLabel,green);
@@ -319,8 +358,8 @@
       step(2,edgeLabel,edge ? 'The edge code identifies an approximate Cloudflare region.' : 'This edge location is unmapped. No guessed pin is shown.');
       label(c,'Cloudflare'+(data.cfColo ? ' · '+data.cfColo : ''),amber);
     } else {
-      step(3,'My homelab in New England','The 200-mile circle keeps the server location private.');
-      if (t>6.82) label(o,'New England',blue);
+      step(3,'Apache LXC','Cloudflare Tunnel connects to my self-hosted web server.');
+      if (t>6.82) label(o,'Homelab',blue);
     }
     frame=requestAnimationFrame(animate);
   }
@@ -338,15 +377,14 @@
   function complete() {
     stop();
     stage.style.opacity='0';
-    caption.hidden=skip.hidden=true;
+    controls.hidden=caption.hidden=skip.hidden=true;
     end.hidden=false;
-    journeyPath.textContent=[originLabel,edgeLabel,'New England · 200-mile region'].join(' → ');
+    journeyPath.textContent=[originLabel,edgeLabel,'Apache LXC'].join(' → ');
     end.querySelector('h2').focus({preventScroll:true});
     setTimeout(clearCanvas,550);
   }
   function play(explicitReplay) {
     stop();
-    try { sessionStorage.setItem('hmax-journey-seen','1'); } catch (_) {}
     if (!dialog.open) {
       lastFocus=document.activeElement;
       dialog.showModal();
@@ -354,7 +392,7 @@
     if (!photo.hasAttribute('src')) photo.src=photo.dataset.src;
     if (!ctx || (reduced.matches && !explicitReplay)) { complete(); return; }
     active=true; started=0; lastStep=-1;
-    end.hidden=true; caption.hidden=skip.hidden=false;
+    end.hidden=credits.hidden=true; controls.hidden=caption.hidden=skip.hidden=false;
     stage.style.opacity='1'; dialog.scrollTop=0; close.focus();
     resize();
     window.addEventListener('resize',resize);
@@ -363,9 +401,11 @@
     frame=requestAnimationFrame(animate);
   }
   photo.addEventListener('error',()=>{ photo.parentElement.hidden=true; });
-  document.querySelectorAll('[data-open-route]').forEach(el=>el.addEventListener('click',()=>play(false)));
+  document.addEventListener('click',event=>{
+    if (event.target.closest('[data-open-route]')) play(false);
+  });
   close.addEventListener('click',()=>dialog.close());
-  end.querySelector('a').addEventListener('click',()=>dialog.close());
+  continueButton.addEventListener('click',()=>dialog.close());
   skip.addEventListener('click',complete);
   replay.addEventListener('click',()=>play(true));
   dialog.addEventListener('close',()=>{
@@ -373,12 +413,12 @@
     lastFocus?.focus({preventScroll:true});
   });
   window.addEventListener('pagehide',()=>{ if (dialog.open) dialog.close(); stop(); });
-  auto.addEventListener('change',()=>{
-    try { localStorage.setItem('hmax-journey-auto',auto.checked ? '1' : '0'); }
-    catch (_) { auto.checked=false; auto.disabled=true; }
-  });
+  const nav = performance.getEntriesByType('navigation')[0];
+  const internal = document.referrer.startsWith(location.origin+'/');
+  let seen = internal;
   try {
-    auto.checked=localStorage.getItem('hmax-journey-auto')==='1';
-    if (auto.checked && !reduced.matches && !sessionStorage.getItem('hmax-journey-seen')) play(false);
-  } catch (_) { auto.closest('label').hidden=true; }
+    seen = sessionStorage.getItem('hmax-route-entry') === '1';
+    sessionStorage.setItem('hmax-route-entry','1');
+  } catch (_) { /* A same-site referrer also works with storage blocked. */ }
+  if (shouldStart(nav?.type,seen,internal)) play(false);
 })();

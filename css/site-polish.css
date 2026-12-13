@@ -83,36 +83,6 @@
 @media(max-width:640px){
   .vpn-cat{flex-basis:42px!important;width:42px!important;height:42px!important;background-size:336px 420px!important}
 
-  /* Connection path: keep animated dots inside the line and away from labels. */
-  .route-panel { gap:18px!important; }
-  .route-panel .section-copy { margin-bottom:0!important; }
-  .route-summary {
-    grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr) 42px minmax(0,1fr)!important;
-    gap:2px!important;
-    width:100%;
-  }
-  .route-node { gap:7px!important; }
-  .route-node strong {
-    font-size:9px!important;
-    line-height:1.15!important;
-    letter-spacing:.075em!important;
-    white-space:normal;
-  }
-  .route-line { width:100%; overflow:hidden; }
-  .route-line:after {
-    width:4px!important;
-    height:4px!important;
-    top:-1.5px!important;
-    animation:routePulseMobile 1.8s linear infinite!important;
-  }
-  @keyframes routePulseMobile {
-    from{transform:translateX(0);opacity:0}
-    10%{opacity:1}
-    90%{opacity:1}
-    to{transform:translateX(36px);opacity:0}
-  }
-  .ray-id { text-align:center!important; overflow-wrap:anywhere; }
-
   .device-summary { gap:6px; margin-bottom:10px; }
   .device-summary > span { padding:4px 7px; font-size:12px; }
   .fingerprint-panel .device-box {

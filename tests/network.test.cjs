@@ -6,9 +6,11 @@ const { JSDOM } = require('jsdom');
 
 test('network explorer selects a component and renders its evidence safely', () => {
   const dom = new JSDOM(`
-    <div class="architecture-workspace">
-      <button data-network-node="opnsense" class="active" aria-pressed="true">OPNsense</button>
-      <button data-network-node="cyberlab" aria-pressed="false">CyberLAB</button>
+    <div class="architecture-card">
+      <div data-topology-stage>
+        <button data-network-node="opnsense" class="active" aria-pressed="true">OPNsense</button>
+        <button data-network-node="cyberlab" aria-pressed="false">CyberLAB</button>
+      </div>
       <aside class="network-detail">
         <p id="detail-kicker"></p>
         <h2 id="detail-title"></h2>

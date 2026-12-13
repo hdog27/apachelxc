@@ -45,3 +45,37 @@ test('great-circle paths cross the dateline and handle overlapping endpoints', (
   assert.ok(Math.abs(route.slerpPoint(a,a,.75).lon-a.lon)<1e-6);
   assert.ok(Number.isFinite(route.slerpPoint(a,{lat:0,lon:-1},.5).lat));
 });
+
+test('desktop draws at native 4K density with a dedicated wide satellite crop', () => {
+  assert.equal(route.renderScale(1920,1080,2,false), 2);
+  assert.equal(route.renderScale(2834,1622,1.25,false), 1.25);
+  assert.equal(route.renderScale(390,844,3,true), 2);
+  assert.ok(route.renderScale(1440,900,2,true) < 2);
+  const point = {lat:39.04,lon:-77.49,accuracyKm:20};
+  for (const [w,h] of [[2834,1622],[1920,1080],[1366,768],[1280,1024]]) {
+    const zoom = route.visitorScale(w,h,point,true);
+    const land = route.closeUp(point,w,h,zoom);
+    assert.match(land.url,/&q=land$/);
+    const [x,y,dx,dy] = land.bounds;
+    assert.equal(dx,2*dy);
+    assert.ok(land.coverageScale*zoom>1.4);
+    const halfH = Math.asin(h/(2*zoom))*180/Math.PI;
+    const halfW = Math.asin(w/(2*zoom*Math.cos(route.rad(point.lat+halfH))))*180/Math.PI;
+    assert.ok(x < point.lon-halfW && x+dx > point.lon+halfW);
+    assert.ok(y < point.lat-halfH && y+dy > point.lat+halfH);
+    assert.ok(route.tiles(point,w,h,zoom,true).every(tile=>tile.url.endsWith('&q=hd')));
+  }
+  assert.ok(route.visitorScale(2834,1622,point,true)>route.visitorScale(2834,1622,point));
+  assert.equal(route.closeUp(null,1920,1080,20000),null);
+  assert.equal(route.closeUp({lat:89,lon:10},1920,1080,20000),null);
+  assert.equal(route.closeUp(point,1920,1080,900),null);
+});
+
+test('entry works on any path without looping during site navigation', () => {
+  assert.equal(route.shouldStart('navigate',false,false),true);
+  assert.equal(route.shouldStart('navigate',false,true),true);
+  assert.equal(route.shouldStart('navigate',true,false),true);
+  assert.equal(route.shouldStart('navigate',true,true),false);
+  assert.equal(route.shouldStart('reload',true,false),false);
+  assert.equal(route.shouldStart('back_forward',true,false),false);
+});

@@ -97,3 +97,6 @@ if (!isset($body_class))       { $body_class = ''; }
   </div>
   <button class="hm-watch" type="button" data-open-route aria-haspopup="dialog"><?php require __DIR__ . '/globe-icon.php'; ?>Watch the route</button>
 </nav>
+<?php require __DIR__ . '/route.php'; ?>
+<script src="/js/route-geometry.js?v=<?= filemtime(__DIR__ . '/../js/route-geometry.js') ?>"></script>
+<script src="/js/route-globe.js?v=<?= filemtime(__DIR__ . '/../js/route-globe.js') ?>"></script>

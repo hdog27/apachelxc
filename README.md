@@ -8,9 +8,11 @@ I run [hmax.space](https://hmax.space) from a 12U homelab. The site doubles as a
 
 ## Follow a request
 
-Choose **Watch the route** on desktop, the small globe in the phone menu, or the spinning globe in the Cyber Lab. The player illustrates the estimated network location, a Cloudflare edge region and a deliberately broad 200-mile area in New England. The last frame identifies the Proxmox mini PC at [rack position 8](https://hmax.space/homelab#rack).
+The first page of a visit plays a short globe animation. It follows the visitor’s estimated network location through Cloudflare to my Apache LXC. The final frame lights up the Proxmox mini PC at [rack position 8](https://hmax.space/homelab#rack). **Continue** reveals the exact page the visitor opened, including any section link. **Close** works throughout.
 
-MaxMind supplies a radius when available. A VPN can place the starting point near its exit. Cloudflare location headers provide a fallback and a disagreement check. The route is illustrative. No GPS permission or packet trace is involved. Regional imagery comes from NASA’s [Global Imagery Browse Services](https://www.earthdata.nasa.gov/data/tools/gibs).
+To replay, use **Watch the route** on desktop, the globe in the phone menu, or the spinning globe or three dots in the Cyber Lab. The Cloudflare Ray ID for the current request appears beneath the dots when available.
+
+MaxMind supplies a radius when available. A VPN can place the starting point near its exit. Cloudflare location headers provide a fallback and a disagreement check. The route is illustrative. No GPS permission or packet trace is involved. The server appears only as a broad region. Desktop uses an [8K NASA world map](https://commons.wikimedia.org/wiki/File:Nasa_land_ocean_ice_8192.jpg) where supported. Blue Marble and Landsat WELD regional imagery come from NASA’s [Global Imagery Browse Services](https://www.earthdata.nasa.gov/data/tools/gibs).
 
 ## Which branch is live?
 
