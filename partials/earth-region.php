@@ -53,26 +53,39 @@ if ($quality === 'world' || $quality === 'world4') {
     $limit = 6 * 1048576;
     $slotId = $quality;
 } else {
-    $z = tileIndex('z', $land ? 4 : 1, $land ? 8 : 6);
-    $units = 8 << $z;
-    $x = tileIndex('x', 4, 2 * $units - 4);
-    $y = tileIndex('y', 4, $units - 4);
-    $step = 180 / $units;
-    $bounds = [($x - 4) * $step - 180, ($y - 4) * $step - 90,
-               ($x + 4) * $step - 180, ($y + 4) * $step - 90];
-    // Widescreen crop for desktop. Skip the poles where WELD has no useful detail.
-    if ($land) {
-        if (abs($y * $step - 90) > 75) tileError(400);
-        $bounds[1] += 2 * $step;
-        $bounds[3] -= 2 * $step;
+    if ($land && isset($_GET['n'])) {
+        // One of three aspect ratios. The longer axis spans 32 grid
+        // steps, leaving a margin around the visible area on both axes.
+        $n = tileIndex('n', 16, 256);
+        if ($n % 4 !== 0) tileError(400);
+        $units = 32 * $n;
+        $large = tileIndex('scale', 1, 2) === 2;
+        [$dx, $dy, $width, $height] = match ($_GET['shape'] ?? '') {
+            'wide' => [16, 8, $large ? 4096 : 3072, $large ? 2048 : 1536],
+            'tall' => [8, 16, $large ? 2048 : 1536, $large ? 4096 : 3072],
+            'square' => [16, 16, $large ? 3072 : 2048, $large ? 3072 : 2048],
+            default => tileError(400),
+        };
+    } else {
+        // Blue Marble levels and the original 2:1 Landsat preset.
+        $units = 8 << tileIndex('z', $land ? 4 : 1, $land ? 8 : 6);
+        $dx = 4;
+        $dy = $land ? 2 : 4;
+        $width = $land ? 3072 : ($quality === 'hd' ? 2048 : 1024);
+        $height = $land ? 1536 : $width;
     }
+    $x = tileIndex('x', $dx, 2 * $units - $dx);
+    $y = tileIndex('y', $dy, $units - $dy);
+    $step = 180 / $units;
+    if ($land && abs($y * $step - 90) > 75) tileError(400);
+    $bounds = [($x - $dx) * $step - 180, ($y - $dy) * $step - 90,
+               ($x + $dx) * $step - 180, ($y + $dy) * $step - 90];
     // Keep the persistent cache bounded even if every grid cell is requested.
-    [$width, $slots, $maxMiB] = match ($quality) {
-        'land' => [3072, 16, 5],
-        'hd' => [2048, 40, 2],
-        default => [1024, 96, 1],
+    [$slots, $maxMiB] = match ($quality) {
+        'land' => [16, 5],
+        'hd' => [40, 2],
+        default => [96, 1],
     };
-    $height = $land ? intdiv($width, 2) : $width;
     $limit = $maxMiB * 1048576;
     $url = tileURL($bounds, $width, $height, $land);
     $slotId = $quality . '-' . (hexdec(substr(hash('sha256', $url), 0, 6)) % $slots);
