@@ -16,12 +16,10 @@ function tileIndex(string $name, int $min, int $max): int {
 }
 
 function tileURL(array $bounds, int $width, int $height, bool $land): string {
-    // s2cloudless without a year is the 2016 CC BY 4.0 mosaic (EPSG:4326).
-    $endpoint = $land ? 'https://tiles.maps.eox.at/map?' :
-        'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?';
+    $endpoint = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?';
     return $endpoint . http_build_query([
         'SERVICE' => 'WMS', 'VERSION' => '1.1.1', 'REQUEST' => 'GetMap',
-        'LAYERS' => $land ? 's2cloudless' : 'BlueMarble_NextGeneration',
+        'LAYERS' => $land ? 'Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual' : 'BlueMarble_NextGeneration',
         'STYLES' => '', 'FORMAT' => 'image/jpeg', 'SRS' => 'EPSG:4326',
         'BBOX' => implode(',', $bounds), 'WIDTH' => $width, 'HEIGHT' => $height,
     ], '', '&', PHP_QUERY_RFC3986);
@@ -31,7 +29,7 @@ function getTile(string $url, int $width, int $height, int $limit): ?string {
     if (!function_exists('curl_init')) return null;
     $ch = curl_init($url);
     curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 7,
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 12,
         CURLOPT_MAXFILESIZE => $limit, CURLOPT_USERAGENT => 'HmaxMap/3.0 (https://hmax.space/contact)',
     ]);
     $body = curl_exec($ch);
@@ -55,20 +53,26 @@ if ($quality === 'world' || $quality === 'world4') {
     $limit = 6 * 1048576;
     $slotId = $quality;
 } else {
-    $z = tileIndex('z', $land ? 4 : 1, $land ? 7 : 6);
+    $z = tileIndex('z', $land ? 4 : 1, $land ? 8 : 6);
     $units = 8 << $z;
     $x = tileIndex('x', 4, 2 * $units - 4);
     $y = tileIndex('y', 4, $units - 4);
     $step = 180 / $units;
     $bounds = [($x - 4) * $step - 180, ($y - 4) * $step - 90,
                ($x + 4) * $step - 180, ($y + 4) * $step - 90];
+    // Widescreen crop for desktop. Skip the poles where WELD has no useful detail.
+    if ($land) {
+        if (abs($y * $step - 90) > 75) tileError(400);
+        $bounds[1] += 2 * $step;
+        $bounds[3] -= 2 * $step;
+    }
     // Keep the persistent cache bounded even if every grid cell is requested.
     [$width, $slots, $maxMiB] = match ($quality) {
         'land' => [3072, 16, 5],
         'hd' => [2048, 40, 2],
         default => [1024, 96, 1],
     };
-    $height = $width;
+    $height = $land ? intdiv($width, 2) : $width;
     $limit = $maxMiB * 1048576;
     $url = tileURL($bounds, $width, $height, $land);
     $slotId = $quality . '-' . (hexdec(substr(hash('sha256', $url), 0, 6)) % $slots);
