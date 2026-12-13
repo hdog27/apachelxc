@@ -1,59 +1,64 @@
-# hmax.space | Cybersecurity Portfolio
+# hmax.space · Harrison Smith
 
-Source for [hmax.space](https://hmax.space), my public cybersecurity portfolio, hosted from my own Proxmox homelab.
+I run [hmax.space](https://hmax.space) from a 12U homelab. The site doubles as a cybersecurity portfolio and a live demonstration of what happens when a browser requests a page.
+
+[Cyber Lab](https://hmax.space/) · [Homelab](https://hmax.space/homelab) · [Projects](https://hmax.space/projects) · [Workshops](https://hmax.space/teaching) · [Contact](https://hmax.space/contact) · [Security and privacy](https://hmax.space/safe)
 
 ![Splunk dashboard and network patching in my homelab rack](images/og-rack-v1.jpg)
 
-I use this site to show the systems I build, the security projects I work through, and the workshops and presentations I deliver. The infrastructure hosting the portfolio is part of the work it documents.
+## Follow a request
 
-[Explore the homelab](https://hmax.space/homelab) · [Projects](https://hmax.space/projects) · [Workshops & Talks](https://hmax.space/teaching) · [Contact](https://hmax.space/contact)
+Choose **Watch the route** on desktop, the small globe in the phone menu, or the spinning globe in the Cyber Lab. The player illustrates the estimated network location, a Cloudflare edge region and a deliberately broad 200-mile area in New England. The last frame identifies the Proxmox mini PC at [rack position 8](https://hmax.space/homelab#rack).
 
-## What is on the site
+MaxMind supplies a radius when available. A VPN can place the starting point near its exit. Cloudflare location headers provide a fallback and a disagreement check. The route is illustrative. No GPS permission or packet trace is involved. Regional imagery comes from NASA’s [Global Imagery Browse Services](https://www.earthdata.nasa.gov/data/tools/gibs).
 
-| Area | What you can explore |
+## Which branch is live?
+
+| Branch | Purpose |
 | --- | --- |
-| Homelab | Interactive rack tour, hosted services, and network architecture |
-| Projects | AWS security assessments, Zeek DNS detection, PHP remediation, and other documented builds |
-| Workshops & Talks | Photos and writeups from hands-on cyber-range instruction and my RIC NECSP homelab presentation |
-| Cyber Lab | A live teaching demo of connection metadata, browser-reported capabilities, and web-server telemetry |
-| Contact | Background, education, credentials, and professional links |
+| **main** | Production. The server tracks this branch and checks for updates every two minutes. |
+| **staging** | Integration and testing. Promoting a tested revision to main deploys it. |
+| **shop-page** | Historical pre-route release at [3cde347](https://github.com/hdog27/apachelxc/commit/3cde347c003238fec7b9a2b4ae905ae779f59949). |
+| Older topic branches | Preserved experiments. Their ahead/behind labels describe history relative to main. They do not determine what is live. |
 
-The separate [SOC Training Lab](https://lab.hmax.space/) has its own [repository](https://github.com/hdog27/hmax-soc-lab).
+Keep the production checkout on main. Develop elsewhere and review differences before promoting staging. No second public staging server is implied by the branch name.
 
 ## How it runs
 
-An Apache/PHP application runs in a Proxmox LXC and is published through Cloudflare Tunnel. Shared PHP includes provide navigation, page metadata, and connection information. CSS and JavaScript handle the rack tour, network views, browser demonstrations, and project README panels.
+Cloudflare terminates public HTTPS and forwards requests through a tunnel to Apache on loopback. Apache serves PHP and redirects public HTTP on the apex domain to HTTPS. The visitor’s scheme comes from the trusted edge. The local tunnel hop can remain HTTP. Changing that listener independently would interrupt the tunnel.
 
-- **PHP and Apache:** server-rendered pages, extensionless routes, response headers, and logging endpoints.
-- **Browser interface:** JavaScript, CSS, and locally bundled libraries. GitHub README panels use Marked and DOMPurify.
-- **IP enrichment:** GeoIP2 with local GeoLite2 databases, plus an optional external proxy lookup.
-- **Internet-noise view:** a maintenance script aggregates Apache logs into a sanitized cache; the web page reads that cache rather than raw access logs.
-- **Dependency management:** Composer for PHP; npm for development dependencies and README bundle maintenance.
-
-This combines Linux administration, web hosting, networking, log processing, and frontend work in a system I operate myself.
-
-## Repository layout
-
-| Path | Purpose |
+| Component | Location |
 | --- | --- |
-| Root PHP pages | Portfolio, homelab, projects, teaching, contact, and metadata demo |
-| `includes/`, `partials/` | Shared PHP logic and reusable page sections |
-| `css/`, `js/` | Styling, interactions, and bundled browser libraries |
-| `images/`, `media/` | Rack photos, teaching/presentation photos, badges, and demonstrations |
-| `scripts/` | Telemetry-cache and README-bundle maintenance |
-| `tests/` | Node tests for the network view and README rendering |
-| `.htaccess` | Apache routing, security headers, and error-page rules |
-| `docs/DEVELOPMENT.md` | Local setup, dependencies, and maintenance notes |
+| PHP pages, shared header and footer | Root PHP files and [includes](includes/) |
+| Navigation and presentation | [nav.css](css/nav.css), [main.js](js/main.js), [connection.css](css/connection.css) |
+| WebGL refraction | [Renderer](js/liquid-glass-webgl.js), [glass styles](css/liquid-glass-webgl.css) and the external background image |
+| Connection player | [Route template](includes/route.php), [geometry](js/route-geometry.js), [renderer](js/route-globe.js), [imagery cache](partials/earth-region.php) |
+| Small spinning globe | [Cobe integration](js/cobe-metadata-globe-v2.js) |
+| IP estimates and proxy hints | [IP enrichment](includes/geo.php), [location comparison](includes/route-geo.php) |
+| Browser disclosure and request details | [Cyber Lab](index.php), [browser signals](js/rtc.js), [interactions](js/cyberlab-interactions.js) |
+| Sanitized traffic statistics | [Aggregator](scripts/update-noise-cache.php) and [cached statistics reader](includes/noise.php) |
+| HTTP routing and response headers | [.htaccess](.htaccess) |
 
-## Development
+## Set up and deploy
 
-See the [development guide](docs/DEVELOPMENT.md) for runtime requirements and checks. Node.js is used for development tooling, not to serve the production PHP site.
+Use Apache with PHP 8.1+, mbstring, cURL, mod_rewrite and mod_headers. Composer restores PHP packages from the lockfile. Node.js 24 runs the development tests. The web server does not require a Node process.
 
-## Metadata demo and privacy
+**A fresh checkout needs five additional assets.** The background, three videos and one poster have a [checksum manifest](scripts/media.sha256). Restore them from a private copy of the web root or the working HTTPS site. The helper checks hashes and leaves existing files intact.
 
-The Cyber Lab demonstrates information received with a request or reported by the browser. The application logs connection information and submitted browser signals. IP location and VPN/proxy labels are approximate and can be wrong.
+~~~sh
+sh scripts/restore-media.sh /absolute/path/to/recovered/webroot
+# Alternative while the site is online
+sh scripts/restore-media.sh --from-live
+sha256sum -c scripts/media.sha256
+~~~
 
-The [site's collection and processing explanation](https://hmax.space/safe#privacy) describes the logging and third-party calls. This repository contains application code; operational retention, proxy trust, and backend security-service settings are managed on the hosts.
+See [development and checks](docs/DEVELOPMENT.md) for provisioning and [deployment and recovery](ROLLBACK.md) for release verification and rollback. Images, the GeoLite databases, runtime caches, visitor logs and host configuration have different backup requirements.
+
+## What the demo collects
+
+The server logs requests and IP-based estimates. The Cyber Lab also queries browser APIs and submits the device signals those APIs make available. An external proxy lookup can receive a visitor IP. The public dashboard uses an aggregate cache. Read [what is collected and shared](https://hmax.space/safe#privacy) for the full explanation. The [independent headers scan](https://securityheaders.com/?q=hmax.space&followRedirects=on) covers HTTP response headers only.
+
+The [SOC Training Lab](https://lab.hmax.space/) has its own [repository](https://github.com/hdog27/hmax-soc-lab).
 
 ## Credits
 

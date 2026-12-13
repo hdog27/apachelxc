@@ -129,7 +129,7 @@ require __DIR__ . '/includes/header.php';
   <section class="panel fingerprint-panel">
     <p class="panel-label">BROWSER &amp; CONNECTION</p>
     <h2>What your browser shares</h2>
-    <p class="signal-intro">I use JavaScript to check device details and log what your browser allows. <a href="/safe#privacy">See what’s stored</a></p>
+    <p class="signal-intro">Any website can ask your browser for device details. I show and log what it shares. <a href="/safe#privacy">See what’s stored</a></p>
     <div class="signal-overview">
       <?= $device ?>
       <span id="transport-summary"><?= $isHttps ? 'HTTPS' : 'Checking connection…' ?></span>

@@ -29,7 +29,7 @@ require __DIR__ . '/includes/header.php';
   <hr class="divider">
   <h2>How did you get my IP?</h2>
   <p><strong>Every website you visit can see a public IP address and request headers.</strong> A VPN can make that address the VPN’s exit point. I show you what reached my server.</p>
-  <p>The Cyber Lab also asks your browser for device details through JavaScript. Your browser decides what to share. I log the results so you can see how a site can build a picture of a visit.</p>
+  <p>Any website can use JavaScript to ask your browser for device details. Your browser decides what to share. The Cyber Lab displays and logs the results.</p>
 
   <h2 id="privacy">What is collected and shared</h2>
   <ul class="safe-list">

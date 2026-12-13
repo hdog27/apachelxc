@@ -1,10 +1,10 @@
 # Development and maintenance
 
-This repository is the PHP application for hmax.space. It includes presentation media and browser libraries; it is not a static-site generator or a Node server.
+This repository is the PHP application for hmax.space. Apache serves PHP directly. Browser bundles and most media are included. See the [recovery guide](../ROLLBACK.md) for the five external assets.
 
 ## Runtime requirements
 
-- PHP 8.1 or newer, as required by the checked-in Composer dependencies, with `mbstring` for the browser-signal logging endpoint.
+- PHP 8.1 or newer, as required by the checked-in Composer dependencies, with mbstring for the logging endpoint and cURL for the regional map cache.
 - Apache with PHP support, `mod_rewrite`, `mod_headers`, and directory overrides that allow the checked-in `.htaccess` rules.
 - Composer if restoring or updating PHP dependencies.
 - Node.js 24 for the existing npm tooling and tests.
@@ -43,12 +43,22 @@ php -S 127.0.0.1:8000 -t .
 
 Open http://127.0.0.1:8000/. PHP's development server does not process `.htaccess`, so extensionless navigation and Apache security headers need the Apache environment.
 
-## Existing checks
+## Connection player
+
+The route player is available on each shared page. Leave personalized HTML private and uncached. Map requests contain integer grid coordinates and zoom levels only. The PHP proxy fetches a fixed Blue Marble layer over HTTPS, checks the JPEG dimensions and stores up to 256 cache entries in a private temporary directory. The base world map remains usable if that service is down. The animation starts on request unless the visitor opts into automatic playback. Reduced motion defaults to a static rack view.
+
+Cloudflare Tunnel and the proxy trust boundary are configured on the host. The public HTTPS redirect checks the visitor protocol only on hmax.space. A port-based redirect on the local Apache listener could create a loop. The local MaxMind lookup reads database files. The IP2Location lookup uses outbound HTTPS.
+
+## Checks
 
 ```sh
 npm ci --ignore-scripts
 npm test
+php tests/route-geo.php
+sha256sum -c scripts/media.sha256
 ```
+
+For a focused camera test without npm packages, run `node --test tests/route.test.cjs`. Check the Cyber Lab, rack and contact pages at phone and desktop widths. Open and close both details groups. Check the expanded view for overflow. Verify that the spinning globe, probe descriptions, badge and project videos still work, then test route playback, Escape, skip, replay and the highlighted rack photo. Compare frosted edges and moving backgrounds with the previous release.
 
 To check syntax after a PHP edit:
 

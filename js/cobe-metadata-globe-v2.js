@@ -58,6 +58,7 @@ import createGlobe from '/js/vendor/cobe/index.esm.js';
   var mobileSpin = !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
   var spinStep = mobileSpin ? 0.0068 : 0.0038;
 
+  const player = document.getElementById('journey');
   function start() {
     if (globe || destroyed) return;
 
@@ -93,7 +94,7 @@ import createGlobe from '/js/vendor/cobe/index.esm.js';
 
     function animate() {
       if (destroyed) return;
-      if (!document.hidden && !document.getElementById('journey').open && globe && globe.update) {
+      if (!document.hidden && !player.open && globe && globe.update) {
         phi += spinStep;
         globe.update({ phi: phi });
       }
@@ -104,9 +105,11 @@ import createGlobe from '/js/vendor/cobe/index.esm.js';
 
   start();
 
-  window.addEventListener('pagehide', function () {
+  // A page kept in the back/forward cache resumes its existing animation.
+  window.addEventListener('pagehide', function (event) {
+    if (event.persisted) return;
     destroyed = true;
     if (raf) cancelAnimationFrame(raf);
     if (globe && globe.destroy) globe.destroy();
-  }, { once: true });
+  });
 })();
