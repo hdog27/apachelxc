@@ -92,7 +92,9 @@
     const ideal = Math.log2(180 / (1.65 * Math.max(latSpan, lonSpan)));
     const z = clamp(Math.floor(ideal), 1, 6);
     const levels = z === 1 ? [z] : [Math.max(1, z - 2), z];
-    if (z >= 5) levels.unshift(1);
+    // An 8K globe already resolves a 90-degree span at 2048 pixels.
+    // Keep the next desktop level closer for the flight to the edge.
+    if (z >= 5) levels.unshift(desktop ? 2 : 1);
     return levels.map(level => {
       const units = 8 << level;
       const step = 180 / units;
@@ -107,23 +109,31 @@
     });
   }
 
-  // A separate 2:1 Landsat view. The snapped bounds, including the crop
-  // in latitude, must stay identical to partials/earth-region.php.
-  function closeUp(point, width, height, radius) {
+  // Fit a snapped Landsat crop to the projected viewport. Keep the three
+  // aspect ratios and 32-step grid in sync with partials/earth-region.php.
+  function closeUp(point, width, height, radius, scale = 1) {
     if (!point || Math.abs(point.lat) > 74 || radius <= Math.hypot(width, height)/2) return null;
     const latSpan = 2 * deg(Math.asin(height / (2 * radius)));
     const cosine = Math.cos(rad(Math.min(89, Math.abs(point.lat) + latSpan/2)));
     const lonSpan = 2 * deg(Math.asin(Math.min(1,width / (2 * radius * cosine))));
-    const z = Math.min(8, Math.floor(Math.log2(180 / Math.max(1.42*lonSpan, 3.4*latSpan))));
-    if (z < 4) return null;
-    const units = 8 << z;
+    const aspect = lonSpan / latSpan;
+    const shape = aspect > 1.5 ? 'wide' : aspect < 2/3 ? 'tall' : 'square';
+    const dx = shape === 'tall' ? 8 : 16;
+    const dy = shape === 'wide' ? 8 : 16;
+    // Allow half a grid step of center movement plus a 1/16 feather
+    // on each edge. Bucket the results so neighboring views share a URL.
+    const span = Math.max(lonSpan * (dx === 8 ? 2.72 : 1.25), latSpan * (dy === 8 ? 2.72 : 1.25));
+    const n = Math.min(256, Math.floor(180 / span / 4) * 4);
+    if (n < 16) return null;
+    const units = 32 * n;
     const step = 180 / units;
-    const x = clamp(Math.round((point.lon + 180) / step), 4, 2 * units - 4);
-    const y = clamp(Math.round((point.lat + 90) / step), 4, units - 4);
+    const x = clamp(Math.round((point.lon + 180) / step), dx, 2 * units - dx);
+    const y = clamp(Math.round((point.lat + 90) / step), dy, units - dy);
     return {
-      url: '/partials/earth-region?z=' + z + '&x=' + x + '&y=' + y + '&q=land',
-      bounds: [(x - 4)*step - 180, (y - 2)*step - 90, step * 8, step * 4],
-      coverageScale: rad(step * 8) * Math.min(cosine / width, .5 / height)
+      url: '/partials/earth-region?n=' + n + '&shape=' + shape + '&scale=' + scale +
+        '&x=' + x + '&y=' + y + '&q=land',
+      bounds: [(x - dx)*step - 180, (y - dy)*step - 90, step * 2 * dx, step * 2 * dy],
+      coverageScale: rad(step * 2) * Math.min(dx * cosine / width, dy / height)
     };
   }
 

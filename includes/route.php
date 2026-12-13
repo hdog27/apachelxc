@@ -23,7 +23,7 @@ $routePayload = [
 <script type="application/json" id="route-data"><?= json_encode($routePayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <dialog id="journey" aria-labelledby="journey-title">
   <div class="journey-top">
-    <strong id="journey-title">hmax.space <span>/</span> Your connection</strong>
+    <strong id="journey-title">hmax.space<span class="journey-title-extra"> <span>/</span> Your connection</span></strong>
     <div>
       <button type="button" id="journey-skip">Skip to rack</button>
       <button type="button" id="journey-close" autofocus>Close <span aria-hidden="true">×</span></button>

@@ -69,7 +69,7 @@
     '  base=layer(base,near1,ll,box1,weights.x);',
     '  base=layer(base,near2,ll,box2,weights.y);',
     '  vec2 detailUV=(ll-box7.xy)/box7.zw;',
-    '  vec2 edge=smoothstep(vec2(0.),vec2(.145,.08),min(detailUV,1.-detailUV));',
+    '  vec2 edge=smoothstep(vec2(0.),vec2(.0625),min(detailUV,1.-detailUV));',
     '  vec3 detail=texture2D(land,detailUV).rgb;',
     '  float valid=smoothstep(.01,.07,max(detail.r,max(detail.g,detail.b)));',
     '  base=mix(base,detail,landWeight*valid*edge.x*edge.y);',
@@ -176,7 +176,8 @@
       const near = tiles(visitor,w,h,zoom,desktop);
       const far = tiles(home,w,h,finish,desktop);
       // Queue the tight view before the intermediate levels.
-      load(7,desktop && textureSize >= 3072 ? closeUp(visitor,w,h,zoom) : null);
+      const scale = textureSize >= 4096 && Math.max(w,h)*dpr > 2240 ? 2 : 1;
+      load(7,desktop && textureSize >= 3072 ? closeUp(visitor,w,h,zoom,scale) : null);
       load(5,near.length > 2 ? near.shift() : null);
       load(1,near[0]); load(2,near[1]);
       // Avoid a duplicate level when both endpoints share a map tile.
@@ -199,7 +200,7 @@
       gl.uniform1f(uniforms.worldWeight,fade(6));
       // Keep regional detail throughout the Cloudflare leg. A level fades
       // with its projected footprint instead of disappearing on a timer.
-      const opacity = i => fade(i)*seg(radius*layers[i].coverage,.34,1.28);
+      const opacity = i => fade(i)*seg(radius*layers[i].coverage,.34,1.2);
       gl.uniform1f(uniforms.overviewWeight,opacity(5));
       gl.uniform4f(uniforms.weights,opacity(1),opacity(2),opacity(3),opacity(4));
       gl.uniform1f(uniforms.landWeight,opacity(7));

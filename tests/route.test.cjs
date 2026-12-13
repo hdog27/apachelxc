@@ -58,7 +58,7 @@ test('desktop draws at native 4K density with a dedicated wide satellite crop', 
     assert.match(land.url,/&q=land$/);
     const [x,y,dx,dy] = land.bounds;
     assert.equal(dx,2*dy);
-    assert.ok(land.coverageScale*zoom>1.4);
+    assert.ok(land.coverageScale*zoom>=1.24);
     const halfH = Math.asin(h/(2*zoom))*180/Math.PI;
     const halfW = Math.asin(w/(2*zoom*Math.cos(route.rad(point.lat+halfH))))*180/Math.PI;
     assert.ok(x < point.lon-halfW && x+dx > point.lon+halfW);
@@ -78,4 +78,35 @@ test('entry works on any path without looping during site navigation', () => {
   assert.equal(route.shouldStart('navigate',true,true),false);
   assert.equal(route.shouldStart('reload',true,false),false);
   assert.equal(route.shouldStart('back_forward',true,false),false);
+});
+
+test('desktop crops fit different aspect ratios, stay on the grid and cover the feather', () => {
+  const p = {lat:39.04,lon:-77.49,accuracyKm:20};
+  for (const [w,h,shape] of [[3072,1728,'wide'],[1170,1622,'square'],[920,1920,'tall']]) {
+    const zoom = route.visitorScale(w,h,p,true);
+    const tile = route.closeUp(p,w,h,zoom,2);
+    const q = new URL(tile.url,'https://hmax.space').searchParams;
+    assert.equal(q.get('shape'),shape);
+    assert.equal(q.get('scale'),'2');
+    const n = Number(q.get('n'));
+    assert.equal(n%4,0);
+    assert.ok(n>=16 && n<=256);
+    const step = 180/(n*32);
+    const dx = shape==='tall' ? 8 : 16, dy = shape==='wide' ? 8 : 16;
+    assert.deepEqual(tile.bounds,[(Number(q.get('x'))-dx)*step-180,
+      (Number(q.get('y'))-dy)*step-90,2*dx*step,2*dy*step]);
+    const [x,y,sx,sy] = tile.bounds;
+    const halfH = Math.asin(h/(2*zoom))*180/Math.PI;
+    const halfW = Math.asin(w/(2*zoom*Math.cos(route.rad(p.lat+halfH))))*180/Math.PI;
+    assert.ok(Math.min(p.lon-halfW-x,x+sx-p.lon-halfW) >= sx/16);
+    assert.ok(Math.min(p.lat-halfH-y,y+sy-p.lat-halfH) >= sy/16);
+  }
+});
+
+test('satellite crops stay inside world bounds near the dateline', () => {
+  for (const lat of [-74,0,74]) for (const lon of [-179.99,179.99]) {
+    const tile = route.closeUp({lat,lon},1920,1080,90000,2);
+    const [x,y,dx,dy] = tile.bounds;
+    assert.ok(x >= -180 && y >= -90 && x+dx <= 180.000001 && y+dy <= 90.000001);
+  }
 });

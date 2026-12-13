@@ -79,7 +79,7 @@ html:has(#journey[open]) { overflow: hidden; }
 }
 .journey-top { padding-top: max(12px, env(safe-area-inset-top)); background: linear-gradient(#030b18ed,transparent); }
 .journey-top strong { letter-spacing: -.025em; }
-.journey-top strong span { color: #77eeb6; padding: 0 10px; }
+.journey-title-extra span { color: #77eeb6; padding: 0 10px; }
 .journey-top > div, .journey-result > div { display: flex; gap: 12px; align-items: center; }
 #journey button {
   font-family: inherit; font-size: 14px; font-weight: 650; line-height: 1.35;
@@ -144,8 +144,8 @@ html:has(#journey[open]) { overflow: hidden; }
 }
 @media (max-width:680px), (max-height:540px) {
   .journey-top { gap: 4px; }
-  .journey-top strong { font-size: 0; }
-  .journey-top strong::before { content: 'hmax.space'; font-size: 15px; }
+  .journey-top strong { font-size: 15px; }
+  .journey-title-extra { display:none; }
   #journey button { padding: 9px 12px; font-size: 13px; }
   .journey-top > div { gap: 0; }
   .journey-controls { justify-content: center; gap: 0 10px; padding: 8px 10px 12px; }
