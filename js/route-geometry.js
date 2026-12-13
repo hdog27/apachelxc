@@ -86,14 +86,18 @@
     const lonSpan = 2 * deg(Math.asin(Math.min(1, width / (2 * radius * Math.cos(rad(extreme))))));
     const ideal = Math.log2(180 / (1.65 * Math.max(latSpan, lonSpan)));
     const z = clamp(Math.floor(ideal), 1, 6);
-    return (z === 1 ? [z] : [Math.max(1, z - 2), z]).map(level => {
+    const levels = z === 1 ? [z] : [Math.max(1, z - 2), z];
+    if (z >= 5) levels.unshift(1);
+    return levels.map(level => {
       const units = 8 << level;
       const step = 180 / units;
       const x = clamp(Math.round((point.lon + 180) / step), 4, 2 * units - 4);
       const y = clamp(Math.round((point.lat + 90) / step), 4, units - 4);
       return {
         url: '/partials/earth-region?z=' + level + '&x=' + x + '&y=' + y,
-        bounds: [(x - 4) * step - 180, (y - 4) * step - 90, step * 8, step * 8]
+        bounds: [(x - 4) * step - 180, (y - 4) * step - 90, step * 8, step * 8],
+        // Fade based on coverage of both axes, not just camera time.
+        coverageScale: rad(step * 8) * Math.min(Math.cos(rad(point.lat)) / width, 1 / height)
       };
     });
   }

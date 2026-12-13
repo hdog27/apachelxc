@@ -9,7 +9,7 @@ $scan_url         = 'https://securityheaders.com/?q=hmax.space&followRedirects=o
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="card">
-  <header class="page-credential-layout">
+  <header class="page-credential-layout safe-heading">
     <div class="page-credential-copy">
   <h1>Is this site safe?</h1>
   <p class="subtext">Check the protections your browser receives and see which data I log.</p>
@@ -20,7 +20,7 @@ require __DIR__ . '/includes/header.php';
   <section class="header-grade" aria-label="Security Headers result">
     <strong>A+</strong>
     <div><h2>Security Headers</h2>
-      <p>hmax.space · Verified December 12, 2026</p>
+      <p>Verified Dec 12, 2026</p>
       <a href="<?= htmlspecialchars($scan_url) ?>" target="_blank" rel="noopener noreferrer">Check the rating yourself ↗</a>
     </div>
   </section>

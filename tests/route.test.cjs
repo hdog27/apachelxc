@@ -17,13 +17,15 @@ test('the fine tile overfills both axes, including portrait phones', () => {
   for (const [w,h] of [[390,844],[1440,900],[844,390]]) {
     const radius=route.visitorScale(w,h,{accuracyKm:25});
     const levels=route.tiles(point,w,h,radius);
-    assert.equal(levels.length,2);
-    const [x,y,span]=levels[1].bounds;
+    assert.ok(levels.length >= 2);
+    const [x,y,span]=levels.at(-1).bounds;
     const width=2*Math.asin(w/(2*radius*Math.cos(route.rad(point.lat))))*180/Math.PI;
     const height=2*Math.asin(h/(2*radius))*180/Math.PI;
     assert.ok(x < point.lon-width/2 && x+span > point.lon+width/2);
     assert.ok(y < point.lat-height/2 && y+span > point.lat+height/2);
     assert.ok(levels[0].bounds[2] > span);
+    assert.ok(levels.at(-1).coverageScale*radius > 1.5);
+    if (span <= 5.625) assert.equal(levels[0].bounds[2],90);
   }
 });
 

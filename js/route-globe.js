@@ -29,7 +29,7 @@
   let lastFocus;
   const green = '#87ffc7', amber = '#ffce82', blue = '#88ccff';
 
-  // The base and all four overlapping levels share a single orthographic
+  // The base and the overlapping levels share a single orthographic
   // projection. Fade the outer quarter of each tile spatially and fade the
   // whole level in time and scale. No hard texture switch at the rim.
   const vertex = 'attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}';
@@ -37,8 +37,9 @@
     'precision highp float;',
     'uniform vec2 center, aim;',
     'uniform float radius, ready;',
-    'uniform sampler2D world,near1,near2,far1,far2;',
-    'uniform vec4 box1,box2,box3,box4,weights;',
+    'uniform sampler2D world,near1,near2,far1,far2,overview;',
+    'uniform vec4 box1,box2,box3,box4,box5,weights;',
+    'uniform float overviewWeight;',
     'vec3 layer(vec3 base, sampler2D atlas, vec2 point, vec4 box, float weight) {',
     '  vec2 uv=(point-box.xy)/box.zw;',
     '  vec2 border=min(uv,1.0-uv);',
@@ -58,6 +59,7 @@
     '  vec2 ll=degrees(vec2(atan(v.y,v.x),asin(clamp(v.z,-1.0,1.0))));',
     '  vec2 uv=ll/vec2(360.0,180.0)+0.5;',
     '  vec3 base=mix(vec3(.018,.105,.19),texture2D(world,uv).rgb,ready);',
+    '  base=layer(base,overview,ll,box5,overviewWeight);',
     '  base=layer(base,near1,ll,box1,weights.x);',
     '  base=layer(base,near2,ll,box2,weights.y);',
     '  base=layer(base,far1,ll,box3,weights.z);',
@@ -107,11 +109,11 @@
       const loc = gl.getAttribLocation(program, 'a');
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const name of ['center','aim','radius','ready','weights','box1','box2','box3','box4']) {
+      for (const name of ['center','aim','radius','ready','weights','box1','box2','box3','box4','box5','overviewWeight']) {
         uniforms[name] = gl.getUniformLocation(program, name);
       }
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      ['world','near1','near2','far1','far2'].forEach((name,i) => {
+      ['world','near1','near2','far1','far2','overview'].forEach((name,i) => {
         const tex = gl.createTexture();
         layers.push({ tex, loaded: Infinity });
         gl.activeTexture(gl.TEXTURE0+i);
@@ -127,6 +129,7 @@
     } catch (_) { destroy(); return null; }
     function load(i, spec) {
       const l = layers[i];
+      l.coverage = spec?.coverageScale ?? 0;
       if (l.url === spec?.url) return;
       if (l.image) l.image.onload = l.image.onerror = null;
       l.loaded = Infinity;
@@ -152,6 +155,7 @@
     function detail() {
       const near = tiles(visitor,w,h,zoom);
       const far = tiles(home,w,h,finish);
+      load(5, near.length > 2 ? near.shift() : null);
       load(1,near[0]); load(2,near[1]);
       load(3,far[0]); load(4,far[1]);
     }
@@ -167,9 +171,13 @@
       gl.uniform1f(uniforms.ready,fade(0));
       const near = 1-seg(t,2.6,3.55);
       const far = seg(t,5.9,7.25);
+      // A high-detail square must never pop into an otherwise soft view.
+      // Wide levels fill in first. Each finer level reaches full contrast
+      // only once it extends well beyond the visible area.
+      const opacity = i => fade(i)*seg(radius*layers[i].coverage,.42,1.58);
+      gl.uniform1f(uniforms.overviewWeight,opacity(5)*near);
       gl.uniform4f(uniforms.weights,
-        fade(1)*near,fade(2)*near*seg(radius/zoom,.07,.48),
-        fade(3)*far,fade(4)*far*seg(radius/finish,.07,.6));
+        opacity(1)*near,opacity(2)*near,opacity(3)*far,opacity(4)*far);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
     return { draw, destroy, detail, baseReady: () => layers[0].loaded !== Infinity };

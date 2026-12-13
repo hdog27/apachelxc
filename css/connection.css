@@ -14,6 +14,18 @@ html.archis-webgl-ready .liquid-webgl-surface :is(h1,h2,h3,.eyebrow,.panel-label
 @media (min-width:901px) and (max-width:1030px) {
   .homelab-card .homelab-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 26px; }
 }
+.safe-heading { text-align: left; align-items: center; }
+@media (max-width:600px) {
+  .page-credential-layout.safe-heading { grid-template-columns: minmax(0,1fr) 76px; gap: 8px; }
+  .safe-heading .page-csap, .safe-heading .page-csap img { width: 76px; }
+  .safe-heading .page-csap { align-self: center; }
+  .safe-heading .page-csap img { height: 76px; }
+  .safe-heading .page-csap figcaption { font-size: 10px; }
+  .card .safe-heading .subtext { margin: 6px 0 0; font-size: 14px; }
+  .cyber-shell .identity-hero .identity-actions { gap: 8px; }
+  .cyber-shell .identity-hero .identity-actions a { padding: 9px 11px; }
+  .homelab-card .compact-heading p:last-child { color: #e0ecfa; }
+}
 .header-grade {
   display: flex; gap: clamp(16px, 3vw, 32px); align-items: center; margin: 22px 0 10px;
   padding: clamp(15px, 3vw, 28px); border: 1px solid #8ffbc742; border-radius: 20px;

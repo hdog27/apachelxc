@@ -12,7 +12,7 @@
     font-size: clamp(14px,1.22vw,16px); font-weight: 650;
   }
   .hm-brand, .hm-links, .hm-lab { display: flex; align-items: center; white-space: nowrap; }
-  .hm-brand { color: #fff; font-size: 1.43em; font-weight: 750; letter-spacing: -.045em; text-decoration: none; }
+  .hm-brand { padding: 0; color: #fff; font-size: 1.43em; font-weight: 750; letter-spacing: -.045em; text-decoration: none; }
   .hm-brand .hm-deskcat { margin: 0 -2px 0 -13px; scale: .78; }
   .hm-links { gap: clamp(12px,2.26vw,40px); }
   nav.top-nav .hm-links .nav-btn {
@@ -111,7 +111,7 @@
     display: block;
     position: absolute;
     top: auto;
-    bottom: 72px;
+    bottom: 35px;
     right: auto;
     left: 36%;
     width: 64px;
@@ -230,6 +230,7 @@
     position: absolute; right: 8px; top: 11px; width: 44px; height: 44px; color: #9cf6bf;
   }
   .hm-drawer a { flex-shrink: 0; }
+  .hm-drawer a[href="/safe"] { margin-top: 8px; }
   .hm-drawer a:first-of-type { padding-right: 54px; }
 }
-@media (max-height:565px) { .hm-drawer .hm-sneak { display:none; } }
+@media (max-height:615px) { .hm-drawer .hm-sneak { display:none; } }

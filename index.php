@@ -57,10 +57,10 @@ require __DIR__ . '/includes/header.php';
     <div class="page-credential-copy">
     <div>
       <p class="eyebrow">HARRISON SMITH · CYBERSECURITY &amp; INFRASTRUCTURE</p>
-      <p class="identity-copy">I build and secure networks in my 12U homelab. You’re visiting a site running on that rack. CompTIA CySA+ and Security+ certified.</p>
+      <p class="identity-copy">I build and secure the network behind this site. It runs in my 12U homelab.</p>
     </div>
     <div class="identity-actions">
-      <a href="/homelab">Explore the homelab →</a>
+      <a href="/homelab">Homelab →</a>
       <a href="/shop">Shop</a>
       <a href="/projects">Projects</a>
     </div>
@@ -106,7 +106,7 @@ require __DIR__ . '/includes/header.php';
       </span>
       <?php if (!empty($vpnReason)): ?><p class="vpn-reason"><?= htmlspecialchars($vpnReason) ?></p><?php endif; ?>
 
-      <p class="geo-note"><?= htmlspecialchars($estimate['note']) ?> IP estimates describe a network. Your GPS stays off.</p>
+      <p class="geo-note"><?= htmlspecialchars($estimate['note']) ?> This is a network estimate. The site never requests GPS.</p>
       <a class="data-note" href="/safe#privacy">What I log and share ↗</a>
     </article>
   </section>
