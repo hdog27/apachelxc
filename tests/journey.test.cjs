@@ -17,8 +17,8 @@ function openPage(reduced = false) {
   w.matchMedia=q=>({matches: reduced && q.includes('reduced-motion')});
   modal.showModal=()=>{ modal.open=true; };
   modal.close=()=>{ modal.open=false; modal.dispatchEvent(new w.Event('close')); };
-  w.HTMLCanvasElement.prototype.getContext=type=>type==='2d' ? { setTransform(){} } : null;
-  w.requestAnimationFrame=()=>1;
+  w.HTMLCanvasElement.prototype.getContext=type=>type==='2d' ? new Proxy({},{get:()=>()=>({width:50})}) : null;
+  w.requestAnimationFrame=cb=>{w.frame=cb;return 1;};
   for(const path of ['js/route-geometry.js','js/route-globe.js']) w.eval(fs.readFileSync(path,'utf8'));
   return {w, $, modal};
 }
@@ -29,11 +29,16 @@ test('skip, replay, continue and late-bound triggers keep a deep link intact', (
     assert.ok(modal.open);
     assert.ok(!$('skip').hidden);
     $('skip').click();
+    assert.ok(!modal.open);
+    assert.equal(w.location.href,url);
+    w.document.body.insertAdjacentHTML('beforeend','<button data-open-route>Watch</button>');
+    w.document.querySelector('[data-open-route]').click();
+    w.frame(1000); w.frame(11000);
     assert.equal(modal.querySelector('.journey-path').textContent,'Possible VPN exit → Cloudflare · IAD → Apache LXC');
     assert.ok(!modal.querySelector('.journey-end').hidden);
     $('replay').click();
     assert.ok(!$('skip').hidden);
-    $('skip').click();
+    w.frame(1000); w.frame(11000);
     $('continue').click();
     assert.ok(!modal.open);
     assert.equal(w.location.href, url);

@@ -17,6 +17,7 @@ $scripts = array_merge($scripts, $page_js ?? [], ['site-polish.js']);
 if ($labPage) $scripts[] = 'cyberlab-layout.js';
 $scripts[] = 'liquid-glass-webgl.js';
 $scripts[] = 'liquid-glass-debug.js';
+$scripts[] = 'glass-contrast.js';
 if ($labPage) {
     $scripts = array_merge($scripts, ['rtc.js', 'flank.js', 'confetti.js', 'rain.js', 'ghosts.js', 'vpn-kitty.js']);
 }

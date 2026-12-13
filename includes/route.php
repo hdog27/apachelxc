@@ -25,11 +25,12 @@ $routePayload = [
   <div class="journey-top">
     <strong id="journey-title">hmax.space<span class="journey-title-extra"> <span>/</span> Your connection</span></strong>
     <div>
-      <button type="button" id="journey-skip">Skip to rack</button>
+      <button type="button" id="journey-skip">Skip intro</button>
       <button type="button" id="journey-close" autofocus>Close <span aria-hidden="true">×</span></button>
     </div>
   </div>
   <div class="journey-map" aria-hidden="true">
+    <canvas id="journey-stars"></canvas>
     <canvas id="journey-earth"></canvas>
     <canvas id="journey-track"></canvas>
   </div>
@@ -62,6 +63,7 @@ $routePayload = [
       </div>
     </div>
   </section>
+  <progress id="journey-progress" max="1" value="0" aria-label="Intro progress"></progress>
   <div class="journey-controls">
     <small>Illustrated route · NASA Blue Marble<span id="journey-credits" hidden> and USGS/NASA Landsat imagery (WELD)</span></small>
   </div>

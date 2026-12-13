@@ -216,7 +216,10 @@
     var probeList = row.closest('.probe-list');
     if (!probeList) return;
     var detail = ensureProbeDetail(probeList);
-    var info = probeInfo(path);
+    var info = path.startsWith('/') ? probeInfo(path) : {
+      title:path, summary:'This request matched a scanner pattern. The original path is withheld for privacy.',
+      why:'Automated clients check whether common resources are available.', classification:path
+    };
     document.querySelectorAll('.probe-row.is-selected').forEach(function (other) { if (other !== row) { other.classList.remove('is-selected'); other.setAttribute('aria-expanded', 'false'); } });
     row.classList.add('is-selected');
     row.setAttribute('aria-expanded', 'true');
@@ -322,6 +325,11 @@
     }
   }
 
+  // Keep a visitor's place when the next minute of telemetry arrives.
+  document.body.addEventListener('htmx:beforeRequest', event => {
+    if (event.target.matches('.noise-panel') &&
+        event.target.querySelector('.traffic-row[open]')) event.preventDefault();
+  });
   initBrowserSignals();
   initProbeRows();
   refreshTimeline();

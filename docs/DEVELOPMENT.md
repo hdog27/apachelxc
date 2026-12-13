@@ -47,7 +47,7 @@ Open http://127.0.0.1:8000/. PHP's development server does not process `.htacces
 
 The shared header opens the route on a first visit or a fresh direct or external entry. On-site clicks in the same tab, reloads and history navigation skip autoplay. The modal closes in place and preserves the requested URL. Reduced motion opens the static rack view with manual replay available.
 
-Leave personalized HTML private and uncached. The map endpoint accepts a fixed quality preset and, for regional images, integer grid coordinates. The server downloads JPEGs from Wikimedia and NASA GIBS. It checks dimensions and size and caches them under a private temporary directory for 30 days. The slot limits allow up to 96 mobile, 40 desktop regional, 16 Landsat and two global images. Requests never send the visitor’s IP or request headers upstream.
+Leave personalized HTML private and uncached. The map endpoint accepts a fixed quality preset and, for regional images, integer grid coordinates. The server downloads JPEGs from Wikimedia and NASA GIBS. It checks dimensions and size and caches them under a private temporary directory for 30 days after use. The slot limits allow up to 192 mobile, 80 desktop regional, 32 Landsat and two global images. Requests never send the visitor’s IP or request headers upstream.
 
 Desktop draws at native display density through 4K, with an 8K globe, overlapping 2048-pixel Blue Marble layers and a separate Landsat WELD close-up where coverage permits. The snapped crop fits the visible terrain. Wide views use 3072 × 1536 or 4096 × 2048, tall views swap the axes and square crops use 2048 or 3072 pixels per side. The 2048-pixel local globe stays available if a service fails. Phones use the smaller globe and 1024-pixel regional tiles. Only the network end can zoom to satellite scale. The server view retains a fixed, generalized circle.
 
@@ -91,3 +91,12 @@ The metadata demo can make third-party requests and log browser signals. Review 
 ## Keeping changes focused
 
 Shared page navigation and social tags live in `includes/header.php`; the footer is in `includes/footer.php`. Page-specific text and media references remain in their PHP pages. Preserve existing asset paths when reorganizing documentation, since the live site references them directly.
+
+
+## Route playback measurements
+
+Run `php partials/route-event.php` from the checkout on the host to see cumulative counts. HTTP callers can only submit fixed categories. Automatic animated entries count once. Reduced motion and manual replays are excluded. Finish means the rack appeared. Skip includes Escape. Leave means the page was unloaded during the animation. Exit beacons can be lost and counts are client-reported estimates. Frame rate bands are below 24, 24–44 and at least 45 FPS. Short samples have fewer than 20 frames.
+
+Use [the tagged Homelab link](https://hmax.space/homelab?utm_source=tiktok) for TikTok when its app omits the referring domain. The other bucket includes unattributed visits. The counter file lives outside the web root in the private visit cache. It contains no raw URLs, IPs or per-visit identifiers. Apache still logs ordinary HTTP requests.
+
+The minute job builds a bounded feed of recent public page requests and path matches. It groups requests by minute, country, resource and HTTP status. Only allowlisted paths are published. A response code describes HTTP handling, never the success of an intrusion. Map previews use overlapping images requested at startup. The desktop drawing buffer retains its native budget while slow phones can step down after consecutive low frame-rate windows.

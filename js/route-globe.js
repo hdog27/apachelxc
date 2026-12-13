@@ -21,6 +21,42 @@
   const continueButton = $('journey-continue');
   const mobile = matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)');
   const skip = $('journey-skip');
+  const progress = $('journey-progress');
+  const stars = $('journey-stars');
+  const miles = visitor && edge && !data.conflict
+    ? Math.round(rad(angularDistance(visitor,edge))*3958.8) : null;
+  const distance = miles == null ? '' : ' · ≈ '+miles.toLocaleString()+' mi';
+  let autoVisit=false, frameTotal=0, sampleFrames=0, sampleStart=0, quality=1, slow=0;
+  function record(outcome) {
+    if (!autoVisit) return;
+    if (outcome !== 'start') autoVisit=false;
+    try {
+      const ref = document.referrer ? new URL(document.referrer).hostname : '';
+      const tag = new URLSearchParams(location.search).get('utm_source');
+      const source = /(^|\.)tiktok\.com$/i.test(ref) || /^tiktok$/i.test(tag) ? 'tiktok' : 'other';
+      const fps = frameTotal*1000 / Math.max(1,performance.now()-opened);
+      const speed = frameTotal < 20 ? 'short' : fps<24 ? 'low' : fps<45 ? 'mid' : 'high';
+      navigator.sendBeacon('/partials/route-event', [source,outcome,speed].join(','));
+    } catch (_) { /* Playback is independent of metrics. */ }
+  }
+
+  // A static sky renders once per size, behind the transparent globe.
+  function sky() {
+    const g=stars.getContext('2d');
+    if (!g || !w || !h) return;
+    const scale=Math.min(dpr,1.5);
+    stars.width=Math.round(w*scale); stars.height=Math.round(h*scale);
+    g.setTransform(scale,0,0,scale,0,0);
+    let seed=5309;
+    const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    for(let i=0;i<w*h/1280;i++){
+      const x=rand()*w,y=rand()*h,mag=rand()**5;
+      g.globalAlpha=.2+.72*mag;
+      g.fillStyle=rand()<.12?'#ffe5c6':rand()<.4?'#bcdaff':'#fff';
+      if(mag>.92){g.shadowBlur=5;g.shadowColor='#a2cdff';}
+      g.beginPath();g.arc(x,y,.38+.82*mag,0,Math.PI*2);g.fill();g.shadowBlur=0;
+    }
+  }
   const earth = $('journey-earth');
   const track = $('journey-track');
   const ctx = track.getContext('2d');
@@ -52,7 +88,11 @@
     'void main(){',
     '  vec2 p=(gl_FragCoord.xy-center)/radius;',
     '  float r=length(p);',
-    '  if(r>1.0) discard;',
+    '  if(r>1.14) discard;',
+    '  if(r>1.0){',
+    '    float halo=exp(-38.0*(r-1.0))*.54+exp(-155.0*(r-1.0))*.35;',
+    '    gl_FragColor=vec4(.22,.64,1.,halo); return;',
+    '  }',
     '  float z=sqrt(max(0.0,1.0-r*r));',
     '  vec2 s=sin(aim), c=cos(aim);',
     '  vec3 east=vec3(-s.x,c.x,0.0);',
@@ -76,7 +116,7 @@
     '  float lit=.63+.37*max(0.,dot(vec3(p,z),normalize(vec3(-.35,.42,.84))));',
     '  vec3 col=base*lit*(.74+.26*z)+vec3(.01,.055,.12)*(1.-z);',
     '  col+=vec3(.1,.48,.93)*.78*smoothstep(.95,.999,r);',
-    '  gl_FragColor=vec4(col,1.-smoothstep(.996,1.,r));',
+    '  gl_FragColor=vec4(col,1.-.1*smoothstep(.996,1.,r));',
     '}'
   ].join('\n');
 
@@ -148,7 +188,7 @@
       l.url = spec?.url;
       if (!spec) return;
       const img = l.image = new Image();
-      img.fetchPriority = i === 7 || i === 6 || i === 0 ? 'high' : 'auto';
+      img.fetchPriority = i === 7 || i === 6 || i === 0 ? 'high' : i === 3 || i === 4 ? 'low' : 'auto';
       img.onerror = () => {
         if (!alive || img !== l.image) return;
         l.image = null;
@@ -184,11 +224,11 @@
       load(3,far[0]?.url === layers[5].url ? null : far[0]); load(4,far[1]);
     }
     load(0, { url: '/images/earth-mobile-2048.jpg' });
-    detail();
     if (desktop && textureSize >= 4096) {
       const medium = { url: '/partials/earth-region?q=world4' };
       load(6, textureSize >= 8192 ? { url: '/partials/earth-region?q=world', fallback: medium } : medium);
     }
+    detail();
     function draw(center, radius, now) {
       gl.viewport(0,0,earth.width,earth.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -220,7 +260,8 @@
     w = stage.clientWidth; h = stage.clientHeight;
     cx = w*.5; cy = h*(h < 540 ? .425 : .43);
     size = Math.min(w,h);
-    dpr = renderScale(w,h,devicePixelRatio,mobile.matches);
+    dpr = renderScale(w,h,devicePixelRatio,mobile.matches)*quality;
+    sky();
     for (const canvas of [earth,track]) {
       canvas.width = Math.round(w*dpr);
       canvas.height = Math.round(h*dpr);
@@ -296,7 +337,20 @@
     ctx.strokeStyle=color;
     ctx.lineWidth=2.5; ctx.shadowBlur=10; ctx.shadowColor=color; ctx.stroke(); ctx.shadowBlur=0;
     const packet=project(slerpPoint(from,to,u),center,radius);
-    if (packet.visible && u<1) circle(packet,4,'#fff',true);
+    if (!packet.visible || u>=1) return;
+    ctx.save();
+    ctx.lineCap='round'; ctx.shadowColor=color; ctx.shadowBlur=12;
+    let last=packet;
+    const span=Math.min(u,.23,110/Math.max(1,radius*rad(angularDistance(from,to))));
+    for(let k=1;k<=18;k++){
+      const q=project(slerpPoint(from,to,u-k*span/18),center,radius);
+      if (!q.visible) break;
+      ctx.globalAlpha=(1-k/19)**1.5;ctx.lineWidth=6-k*.25;
+      ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+      last=q;
+    }
+    ctx.globalAlpha=1;circle(packet,8,color+'77',true);circle(packet,4.2,'#fff',true);
+    ctx.restore();
   }
   function step(n,title,detail) {
     if (lastStep === n) return;
@@ -309,16 +363,25 @@
   function animate(now) {
     if (!active) return;
     const age = now-opened;
+    frameTotal++; sampleFrames++;
+    if(now-sampleStart>650){
+      const fps=1000*sampleFrames/(now-sampleStart);
+      slow = fps < 24 && !document.hidden ? slow+1 : 0;
+      // Keep desktop imagery and device density intact. Trim only the
+      // mobile drawing buffer after two consecutive slow samples.
+      if(mobile.matches && slow>=2 && quality===1){ quality=.8; resize(); }
+      sampleFrames=0;sampleStart=now;
+    }
     if (!started && (!renderer || renderer.ready(age))) started=now;
     const elapsed = started ? (now-started)/1000 : 0;
     const t = elapsed - Math.min(.65,Math.max(0,elapsed-1.9));
+    progress.value=started ? .09+.91*Math.min(1,elapsed/9.3) : .09*Math.min(1,age/4200);
     if (t>=8.65) { complete(); return; }
     const first=visitor || edge || home;
     const via=edge || first;
     const a=seg(t,3.25,4.65), b=seg(t,5.05,6.72);
-    const firstLeg = Math.max(rad(angularDistance(first,via)),.05);
     const secondLeg = Math.max(rad(angularDistance(via,home)),.09);
-    const nearView = Math.min(size*2.8,Math.max(wide,size*.29/firstLeg));
+    const nearView = Math.min(zoom,34500,Math.max(wide,size*.29/Math.max(.007,rad(angularDistance(first,via)))));
     const farView = Math.min(size*2.2,Math.max(wide,size*.29/secondLeg));
     const center = t < 5.05 ? slerpPoint(first,via,a) : slerpPoint(via,home,b);
     // Begin with a slow globe turn while the close-up is in transit.
@@ -356,7 +419,7 @@
       step(1,visitor ? data.location : 'Network location unavailable',data.note);
       label(v,originLabel,green);
     } else if (t<5.32) {
-      step(2,edgeLabel,edge ? 'The edge code identifies an approximate Cloudflare region.' : 'This edge location is unmapped. No guessed pin is shown.');
+      step(2,edgeLabel+distance,edge ? (miles == null ? 'Approximate Cloudflare region.' : 'Straight-line distance between estimated network and edge locations.') : 'This edge location is unmapped. No guessed pin is shown.');
       label(c,'Cloudflare'+(data.cfColo ? ' · '+data.cfColo : ''),amber);
     } else {
       step(3,'Apache LXC','Cloudflare Tunnel connects to my self-hosted web server.');
@@ -364,7 +427,18 @@
     }
     frame=requestAnimationFrame(animate);
   }
-  let opened;
+  let opened, hiddenAt=0;
+  document.addEventListener('visibilitychange',()=>{
+    if (!active) return;
+    if (document.hidden) hiddenAt=performance.now();
+    else if (hiddenAt) {
+      const pause=performance.now()-hiddenAt;
+      opened+=pause;
+      if (started) started+=pause;
+      sampleStart+=pause;
+      hiddenAt=0;
+    }
+  });
   function stop() {
     active=false;
     cancelAnimationFrame(frame);
@@ -373,9 +447,12 @@
   }
   function clearCanvas() {
     if (active) return;
+    stars.width=stars.height=1;
     earth.width=track.width=earth.height=track.height=1;
   }
   function complete() {
+    record('finish');
+    progress.hidden=true; close.hidden=false;
     stop();
     stage.style.opacity='0';
     controls.hidden=caption.hidden=skip.hidden=true;
@@ -392,13 +469,17 @@
     }
     if (!photo.hasAttribute('src')) photo.src=photo.dataset.src;
     if (!ctx || (reduced.matches && !explicitReplay)) { complete(); return; }
+    close.hidden=true;
+    progress.value=0; progress.hidden=false;
+    quality=1;slow=0;sampleFrames=frameTotal=0;
     active=true; started=0; lastStep=-1;
     end.hidden=credits.hidden=true; controls.hidden=caption.hidden=skip.hidden=false;
-    stage.style.opacity='1'; dialog.scrollTop=0; close.focus();
+    stage.style.opacity='1'; dialog.scrollTop=0; skip.focus();
     resize();
     window.addEventListener('resize',resize);
     renderer=makeRenderer();
-    opened=performance.now();
+    opened=sampleStart=performance.now(); hiddenAt=document.hidden ? opened : 0;
+    record("start");
     frame=requestAnimationFrame(animate);
   }
   photo.addEventListener('error',()=>{ photo.parentElement.hidden=true; });
@@ -407,13 +488,13 @@
   });
   close.addEventListener('click',()=>dialog.close());
   continueButton.addEventListener('click',()=>dialog.close());
-  skip.addEventListener('click',complete);
+  skip.addEventListener('click',()=>{ record('skip'); dialog.close(); });
   replay.addEventListener('click',()=>play(true));
   dialog.addEventListener('close',()=>{
-    stop(); clearCanvas();
+    record('skip'); stop(); clearCanvas();
     lastFocus?.focus({preventScroll:true});
   });
-  window.addEventListener('pagehide',()=>{ if (dialog.open) dialog.close(); stop(); });
+  window.addEventListener('pagehide',()=>{ record('leave'); if (dialog.open) dialog.close(); stop(); });
   const nav = performance.getEntriesByType('navigation')[0];
   const internal = document.referrer.startsWith(location.origin+'/');
   let seen = internal;
@@ -421,5 +502,8 @@
     seen = sessionStorage.getItem('hmax-route-entry') === '1';
     sessionStorage.setItem('hmax-route-entry','1');
   } catch (_) { /* A same-site referrer also works with storage blocked. */ }
-  if (shouldStart(nav?.type,seen,internal)) play(false);
+  if (shouldStart(nav?.type,seen,internal)) {
+    autoVisit=!!ctx && !reduced.matches;
+    play(false);
+  }
 })();

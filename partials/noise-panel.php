@@ -16,16 +16,17 @@ $noise = hmax_noise_stats();
 <div class="panel-heading-row">
   <div>
     <p class="panel-label">LIVE INTERNET NOISE</p>
-    <h2>Traffic hitting hmax.space · last 24 hours.</h2>
+    <h2>Traffic in the last 24 hours</h2>
   </div>
-  <span class="live-dot">24H</span>
+  <span class="live-dot">LIVE</span>
 </div>
 
 <?php if ($noise['available']): ?>
 <div class="noise-stats">
   <div><strong><?= number_format($noise['requests']) ?></strong><span>all requests</span></div>
-  <div><strong><?= number_format($noise['suspected_scanners']) ?></strong><span>suspected scanners</span></div>
-  <div><strong><?= number_format($noise['networks']) ?></strong><span>scanner networks</span></div>
+  <div><strong><?= isset($noise['total_networks']) ? number_format($noise['total_networks']) : '—' ?></strong><span>networks</span></div>
+  <div><strong><?= number_format(array_sum($noise['taxonomy'])) ?></strong><span>flagged</span></div>
+  <div><strong><?= isset($noise['countries']) ? number_format($noise['countries']) : '—' ?></strong><span>countries</span></div>
 </div>
 
 <?php
@@ -67,6 +68,46 @@ foreach ($activity as $bucket) {
   <div class="activity-readout" id="noise-activity-readout">Hover or tap a bar to inspect an hour.</div>
 </section>
 
+<?php if (!empty($noise['feed'])): ?>
+<h3 class="mini-heading">Recent page requests and probes</h3>
+<p class="feed-note">Grouped by minute. A flagged request alone doesn’t prove an attack succeeded.</p>
+<div class="traffic-feed" role="region" aria-label="Recent traffic sample" tabindex="0">
+<?php foreach ($noise['feed'] as $event):
+  $type = $event['type'];
+  $status = (int)$event['status'];
+  $ordinary = $type === 'Page request';
+  $reason = match ($type) {
+    'Page request' => 'A public page was requested. This could be a person or a bot.',
+    'WordPress probes' => 'This path is common on WordPress sites. This site runs custom PHP.',
+    'Credential / secret hunting' => 'This path resembles a file that can hold passwords or keys.',
+    'Git / source exposure' => 'The path resembles private version history.',
+    'Backup / config hunting' => 'The name suggests a backup or configuration file.',
+    'PHP / debug probes' => 'The path resembles an administration or diagnostic page.',
+    default => 'The path matches a frequently scanned software endpoint.'
+  };
+  $result = match (true) {
+    !$status => 'No response recorded.',
+    $status === 404 => 'Resource not found.',
+    in_array($status,[401,403],true) => 'Access denied.',
+    $status >= 500 => 'Server error.',
+    $status >= 400 => 'Request rejected.',
+    $status === 304 => 'Cached copy still valid.',
+    $status >= 300 => 'Redirect returned.',
+    $status >= 200 => $ordinary ? 'Page request succeeded.' : 'Successful HTTP response. Content and impact are unknown.',
+    default => 'Interim response.'
+  };
+  $age = max(0,intdiv(time()-$event['ts'],60));
+?>
+<details class="traffic-row <?= $ordinary ? 'routine' : 'flagged' ?>">
+  <summary><span><?= htmlspecialchars($type) ?><?= $event['count']>1 ? ' × '.(int)$event['count'] : '' ?></span>
+    <small><?= htmlspecialchars($event['country']) ?> · <?= $age>=60 ? intdiv($age,60).'h' : $age.'m' ?> ago</small>
+    <b><?= $status ?: '—' ?></b></summary>
+  <div><code><?= htmlspecialchars($event['path']) ?></code>
+    <p><?= $reason ?></p><strong><?= $status ? 'HTTP '.$status.' · ' : '' ?><?= $result ?></strong></div>
+</details>
+<?php endforeach; ?>
+</div>
+<?php endif; ?>
 <h3 class="mini-heading">Common probes</h3>
 <div class="probe-list">
   <?php if (!empty($noise['top_probes'])): ?>
@@ -92,21 +133,12 @@ foreach ($activity as $bucket) {
 </div>
 <?php endif; ?>
 
-<?php if ($noise['latest']): ?>
-  <div class="latest-probe-box">
-    <span>Latest suspicious request</span>
-    <strong><?= number_format($noise['latest']['age_seconds']) ?> sec ago · <?= htmlspecialchars($noise['latest']['country']) ?></strong>
-    <code><?= htmlspecialchars($noise['latest']['path']) ?></code>
-    <small><?= htmlspecialchars($noise['latest']['type']) ?></small>
-  </div>
-<?php endif; ?>
-
 <details class="cyber-details noise-explain">
   <summary>What are these?</summary>
-  <p>Public servers are continuously probed by automated scanners searching for exposed files, vulnerable applications and misconfigured services. These are real requests reaching this server; the labels are heuristic classifications based on the requested path.</p>
+  <p><?= number_format($noise['suspected_scanners']) ?> distinct source addresses across <?= number_format($noise['networks']) ?> networks matched probe patterns. One network groups addresses by IPv4 /24 or IPv6 /48. Countries are approximate. The feed samples recent requests and pauses while a row is open.</p>
 </details>
 <?php else: ?>
   <p class="empty-state">Live parser is ready, but the aggregate telemetry cache is currently unavailable.</p>
 <?php endif; ?>
 
-<p class="privacy-note">No visitor IP addresses are displayed here. Raw IPs are only hashed in-memory for aggregate counting.</p>
+<p class="privacy-note">Public examples omit IP addresses and query strings. <a href="/safe#privacy">How I handle logs ↗</a></p>

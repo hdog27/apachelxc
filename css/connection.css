@@ -101,7 +101,7 @@ html:has(#journey[open]) { overflow: hidden; }
 .journey-map, .journey-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .journey-map { transition: opacity .5s; }
 .journey-caption { position: relative; margin-top: auto; text-align: center; padding: 80px 16px 2px; background: linear-gradient(transparent,#020c19ed 77%); }
-.journey-caption + [hidden] + .journey-controls { background: linear-gradient(#020c19ed,#020c19); margin-top: 0; }
+.journey-caption + [hidden] ~ .journey-controls { background: linear-gradient(#020c19ed,#020c19); margin-top: 0; }
 #journey-step, .journey-result > span {
   color: #91ffbd; font-size: 12px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase;
 }
@@ -170,3 +170,18 @@ html:has(#journey[open]) { overflow: hidden; }
   #journey .journey-end, #journey .journey-photo * { animation: none; }
   .journey-map { transition: none; }
 }
+
+#journey-progress {
+  position:absolute; z-index:4; inset:auto 0 0; width:100%; height:3px;
+  background:#ffffff24; accent-color:#83f5cd; appearance:none; border:0;
+}
+#journey-progress::-webkit-progress-bar { background:#ffffff24; }
+#journey-progress::-webkit-progress-value { background:linear-gradient(90deg,#65aaff,#8bffd2); }
+#journey-progress::-moz-progress-bar { background:#8bffd2; }
+#journey #journey-skip { background:#112e47cc; border-color:#bce8ff59; }
+.journey-map { background:radial-gradient(ellipse at 50% 44%,#0b203a,#030a16 70%,#01050e); }
+html.archis-webgl-ready .liquid-webgl-surface .bright-backdrop {
+  text-shadow:0 1px 2px #001127,0 0 4px #001127,0 1px 9px #001127,0 1px 16px #001127cc !important;
+}
+.safe-data summary { cursor:pointer; font-weight:650; color:#adffdd; padding:12px 0; }
+#privacy { scroll-margin-top:90px; }

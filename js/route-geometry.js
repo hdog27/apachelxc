@@ -19,7 +19,7 @@
     SYD:[-33.9399,151.1753], MEL:[-37.6690,144.8410], AKL:[-37.0082,174.7850]
   };
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function ease(t) { return t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+  function ease(t) { return t*t*t*(t*(t*6-15)+10); }
   function seg(t, a, b) { return ease(clamp((t-a)/(b-a), 0, 1)); }
   function rad(v) { return v * Math.PI / 180; }
   function deg(v) { return v * 180 / Math.PI; }

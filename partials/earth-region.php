@@ -98,8 +98,18 @@ if (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) tileError(503);
 $slot = $dir . '/' . $slotId;
 $lock = @fopen($slot . '.lock', 'c');
 if (!$lock || !flock($lock, LOCK_EX)) tileError(503);
+// A frequently requested view survives a collision with a one-off view.
+// Share one lock across each pair and cap the second bank to regional tiles.
+if (isset($slots)) {
+    $other = $slot . '.alt';
+    if (@file_get_contents($slot,false,null,0,64) !== $key &&
+        (@file_get_contents($other,false,null,0,64) === $key ||
+         (int)@filemtime($other) < (int)@filemtime($slot))) $slot = $other;
+}
 $stored = @file_get_contents($slot, false, null, 0, $limit + 64);
 if (is_string($stored) && substr($stored, 0, 64) === $key && time() - filemtime($slot) < 2592000) {
+    // Static mosaics stay warm for 30 days after the last use.
+    if (time() - filemtime($slot) > 3600) @touch($slot);
     $body = substr($stored, 64);
 } else {
     unset($stored);

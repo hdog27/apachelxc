@@ -4,6 +4,7 @@
 // /var/cache/hmax-noise.json for the public PHP page to consume.
 // Pass --debug when running manually to print parser diagnostics.
 
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../vendor/autoload.php';
 
 $logFiles = [
@@ -71,6 +72,11 @@ $taxonomy = array_fill_keys(array_keys($patterns), 0);
 $scannerIps = [];
 $networkKeys = [];
 $latest = null;
+$countries = $allNetworks = $events = [];
+$pages = ['/', '/projects', '/homelab', '/network', '/contact', '/shop', '/safe', '/websites', '/teaching', '/start'];
+// Only these literal examples may leave the parser. Never publish arbitrary
+// path segments, query strings, usernames or client-supplied content.
+$examples = ['/.env','/.git/config','/.git/HEAD','/wp-login.php','/wp-admin/','/xmlrpc.php','/phpinfo.php','/phpmyadmin/','/backup.zip','/config.php','/actuator/health'];
 $geoCells = [];
 $geoByIp = [];
 
@@ -133,7 +139,7 @@ foreach ($readableLogs as $logFile) {
 
         // Internal HTMX fragment requests are application plumbing, not Internet noise.
         // Excluding them keeps the public request counter comparable to the pre-HTMX site.
-        if (in_array($requestPath, ['/partials/repo-readme', '/partials/repo-readme.php', '/partials/noise-panel', '/partials/noise-panel.php'], true)) continue;
+        if (in_array($requestPath, ['/partials/repo-readme', '/partials/repo-readme.php', '/partials/noise-panel', '/partials/noise-panel.php', '/partials/route-event', '/partials/route-event.php'], true)) continue;
 
         $requestCount++;
 
@@ -145,6 +151,8 @@ foreach ($readableLogs as $logFile) {
                 $geoByIp[$ipAddr] = null;
                 try {
                     $record = $geoReader->city($ipAddr);
+                    $country = $record->country->name;
+                    if ($country) $countries[$ipAddr] = $country;
                     $lat = $record->location->latitude;
                     $lon = $record->location->longitude;
                     if (is_numeric($lat) && is_numeric($lon)) {
@@ -170,13 +178,6 @@ foreach ($readableLogs as $logFile) {
         foreach ($patterns as $name => $regex) {
             if (preg_match($regex, $path)) { $label = $name; break; }
         }
-        if ($label === null) continue;
-
-        $probeCounts[$path] = ($probeCounts[$path] ?? 0) + 1;
-        $probeLabels[$path] = $label;
-        $taxonomy[$label]++;
-        $scannerIps[hash('sha256', $ipAddr)] = true;
-
         if (filter_var($ipAddr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
             $parts = explode('.', $ipAddr);
             $net = $parts[0] . '.' . $parts[1] . '.' . $parts[2] . '.0/24';
@@ -188,6 +189,25 @@ foreach ($readableLogs as $logFile) {
         }
 
         $networkHash = hash('sha256', $net);
+        if ($net !== 'unknown') $allNetworks[$networkHash] = true;
+        $page = in_array($requestPath, $pages, true) && $m[3] === 'GET';
+        if (!$label && !$page) continue;
+        $path = $label ? (in_array($requestPath, $examples, true) ? $requestPath : 'Path withheld') : $requestPath;
+        $status = preg_match('~\]\s+"[^"]*"\s+([1-5]\d\d)\b~', $line, $response) ? (int)$response[1] : null;
+        $kind = $label ?: 'Page request';
+        $country = $countries[$ipAddr] ?? 'Unknown';
+        $minute = intdiv($ts, 60) * 60;
+        $group = implode('|', [$minute,$kind,$country,$path,$status]);
+        $events[$group] ??= ['ts'=>$minute,'type'=>$kind,'path'=>$path,'country'=>$country,'status'=>$status,'count'=>0];
+        $events[$group]['count']++;
+        if (!$label) continue;
+        if ($path === 'Path withheld') $path = $kind;
+
+        $probeCounts[$path] = ($probeCounts[$path] ?? 0) + 1;
+        $probeLabels[$path] = $label;
+        $taxonomy[$label]++;
+        $scannerIps[hash('sha256', $ipAddr)] = true;
+
         $networkKeys[$networkHash] = true;
 
         $bucketTs = intdiv($ts, 3600) * 3600;
@@ -203,6 +223,14 @@ foreach ($readableLogs as $logFile) {
     fclose($fh);
 }
 
+usort($events, static fn($a,$b) => $b['ts'] <=> $a['ts']);
+$feed = [];
+$ordinary = $flagged = 0;
+foreach ($events as $event) {
+    if ($event['type'] === 'Page request' ? ++$ordinary > 6 : ++$flagged > 10) continue;
+    $feed[] = $event;
+    if (count($feed) >= 16) break;
+}
 arsort($probeCounts);
 arsort($taxonomy);
 
@@ -270,6 +298,10 @@ $taxonomy = array_filter($taxonomy, function ($count) { return $count > 0; });
 $out = [
     'window' => '24h',
     'requests' => $requestCount,
+    'total_networks' => count($allNetworks),
+    'countries' => count(array_unique($countries)),
+    'suspicious' => array_sum($taxonomy),
+    'feed' => $feed,
     'suspected_scanners' => count($scannerIps),
     'networks' => count($networkKeys),
     'top_probes' => $top,
