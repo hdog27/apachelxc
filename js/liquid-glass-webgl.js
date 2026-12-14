@@ -67,6 +67,10 @@
     vec3 sampleBg(vec2 screenUV) {
       float screenAspect = uSampleResolution.x / uSampleResolution.y;
       vec2 uv = screenUV;
+      if (uEdgeOnly) {
+        // Mirror alternate rows to match the wallpaper's CSS tiles.
+        uv.y = 1.0 - abs(1.0 - mod(uv.y, 2.0));
+      }
 
       if (uBgAspect > screenAspect) {
         float s = screenAspect / uBgAspect;
@@ -246,7 +250,7 @@
     const mobileShell = window.matchMedia('(max-width: 820px)').matches
       ? document.querySelector('body.cyberlab .cyber-shell, body.projects-page .projects-shell') : null;
     const mobileDocumentMode = !!mobileShell;
-    let stageOffset = 0;
+    let wallpaperTileHeight = 0;
 
     document.body.insertBefore(wallpaper, document.body.firstChild);
 
@@ -336,11 +340,20 @@
     image.decoding = 'async';
     const cardGeometry = new Map();
 
+    function syncWallpaperTiles() {
+      if (!mobileShell) return;
+      if (!wallpaper.firstElementChild) wallpaper.append(document.createElement('div'));
+      wallpaperTileHeight = wallpaper.firstElementChild.getBoundingClientRect().height;
+      const tilesNeeded = Math.ceil(wallpaper.getBoundingClientRect().height / (wallpaperTileHeight || 1));
+      while (wallpaper.childElementCount < tilesNeeded) wallpaper.append(document.createElement('div'));
+      while (wallpaper.childElementCount > Math.max(1, tilesNeeded)) wallpaper.lastElementChild.remove();
+    }
+
     function measureCardGeometry() {
       const page = viewportPageOffset();
       const shell = mobileShell?.getBoundingClientRect();
       cardGeometry.clear();
-      lastMobileFrame="";
+      lastMobileFrame = "";
 
       cards.forEach((card) => {
         if (!card.isConnected) return;
@@ -355,6 +368,10 @@
           radius: Math.max(1, parseFloat(style.borderTopLeftRadius) || 20)
         });
       });
+      if (mobileShell) {
+        syncWallpaperTiles();
+        requestNextFrame();
+      }
     }
 
     image.addEventListener('error', () => {
@@ -404,9 +421,9 @@
         dpr = Math.min(
           dpr,
           maxWidth / Math.max(1, stageRect.width),
-          maxHeight / Math.max(1, stageRect.height)
+          maxHeight / Math.max(1, stageRect.height),
+          Math.sqrt(2800000 / Math.max(1, stageRect.width * stageRect.height))
         );
-
       }
 
       const width = Math.max(1, Math.round(stageRect.width * dpr));
@@ -431,37 +448,24 @@
       rafId = 0;
       if (!running || !canvas.isConnected || document.hidden) return;
 
-      // The mobile canvas rides in the same scrolling layer as the cards.
-      // Keep a buffer on both sides so native scrolling can advance while
-      // JS is busy. Rebase only after using half the available margin.
-      const shell = mobileShell?.getBoundingClientRect();
+      // On these mobile pages the wallpaper and refracting surface both
+      // use document coordinates. A scroll needs no WebGL redraw or move.
+      if (!image.naturalWidth) return;
+      const stageRect = canvas.getBoundingClientRect();
+      if (stageRect.width <= 1 || stageRect.height <= 1) return;
       const backdrop = mobileShell && wallpaper.getBoundingClientRect();
-      let stageRect;
-      if (shell) {
-        const height = Math.min(shell.height, Math.ceil(backdrop.height * 1.65));
-        const margin = (height - backdrop.height) / 2;
-        const desired = Math.max(0, Math.min(shell.height-height, -shell.top-margin));
-        if (Math.abs(desired-stageOffset) > Math.max(0,margin*.5) || stageOffset+height>shell.height) {
-          stageOffset = Math.round(desired);
-          canvas.style.transform = 'translate3d(0,' + stageOffset + 'px,0)';
-        }
-        if (canvas.style.height !== height+'px') canvas.style.height = height+'px';
-        stageRect = {left:shell.left, top:shell.top+stageOffset, width:shell.width, height};
-      } else stageRect = canvas.getBoundingClientRect();
-      if (stageRect.width <= 1 || stageRect.height <= 1) {
-        requestNextFrame();
-        return;
-      }
-
-      // On phones, reuse the composited frame when the page is stationary.
-      // Layout observers invalidate the key. Refraction and sampling stay intact.
-      if (mobileDocumentMode || stageRect.width <= MOBILE_BREAKPOINT) {
-        if (journey?.open) { lastMobileFrame=''; requestNextFrame(); return; }
-        const key=[stageRect.left,stageRect.top,stageRect.width,stageRect.height,
-          window.scrollX,window.scrollY,window.innerWidth,window.innerHeight,window.devicePixelRatio].join('/');
-        if(key===lastMobileFrame){ requestNextFrame(); return; }
-        lastMobileFrame=key;
-      } else lastMobileFrame='';
+      if (mobileDocumentMode) {
+        const key = [stageRect.width, stageRect.height, stageRect.top - backdrop.top,
+          stageRect.left - backdrop.left, backdrop.width, wallpaperTileHeight, devicePixelRatio].join('/');
+        if (key === lastMobileFrame) return;
+        lastMobileFrame = key;
+      } else if (stageRect.width <= MOBILE_BREAKPOINT) {
+        if (journey?.open) { lastMobileFrame = ''; requestNextFrame(); return; }
+        const key = [stageRect.left, stageRect.top, stageRect.width, stageRect.height,
+          window.scrollX, window.scrollY, window.innerWidth, window.innerHeight, devicePixelRatio].join('/');
+        if (key === lastMobileFrame) { requestNextFrame(); return; }
+        lastMobileFrame = key;
+      } else lastMobileFrame = '';
       const size = resize(stageRect);
       const dpr = size.dpr;
       const mobile = size.mobile;
@@ -475,7 +479,7 @@
       gl.uniform2f(u.resolution, stageRect.width, stageRect.height);
       gl.uniform1i(edgeOnly, mobileDocumentMode ? 1 : 0);
       gl.uniform2f(u.sampleResolution, backdrop?.width || window.innerWidth || stageRect.width,
-        backdrop?.height || window.innerHeight || stageRect.height);
+        wallpaperTileHeight || window.innerHeight || stageRect.height);
       gl.uniform2f(u.canvasViewportOrigin, stageRect.left-(backdrop?.left || 0), stageRect.top-(backdrop?.top || 0));
       gl.uniform1f(u.thickness, SETTINGS.thickness);
       gl.uniform1f(u.bezel, SETTINGS.bezel);
@@ -492,8 +496,8 @@
         if (!card.isConnected) continue;
         const geometry = cardGeometry.get(card);
         if (!geometry) continue;
-        const left = shell ? geometry.left : geometry.left - page.x - stageRect.left;
-        const top = shell ? geometry.top-stageOffset : geometry.top - page.y - stageRect.top;
+        const left = mobileDocumentMode ? geometry.left : geometry.left - page.x - stageRect.left;
+        const top = mobileDocumentMode ? geometry.top : geometry.top - page.y - stageRect.top;
         const {width,height,radius} = geometry;
         const right = left + width;
         const bottom = top + height;
@@ -532,7 +536,7 @@
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
 
-      requestNextFrame();
+      if (!mobileDocumentMode) requestNextFrame();
     }
 
     function scheduleGeometryMeasure(delay) {
@@ -578,7 +582,8 @@
       document.documentElement.classList.add('liquid-webgl-unavailable');
     });
 
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', (event) => {
+      if (event.persisted) return;
       running = false;
       window.clearTimeout(geometryTimer);
       if (rafId) cancelAnimationFrame(rafId);
@@ -586,7 +591,7 @@
       if (resizeObserver) resizeObserver.disconnect();
       const loseContext = gl.getExtension('WEBGL_lose_context');
       if (loseContext) loseContext.loseContext();
-    }, { once: true });
+    });
   }
 
   if (document.readyState === 'loading') {
