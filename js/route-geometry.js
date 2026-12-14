@@ -111,7 +111,7 @@
 
   // Fit a snapped Landsat crop to the projected viewport. Keep the three
   // aspect ratios and 32-step grid in sync with partials/earth-region.php.
-  function closeUp(point, width, height, radius, scale = 1) {
+  function closeUp(point, width, height, radius, scale = 1, minGrid = 16) {
     if (!point || Math.abs(point.lat) > 74 || radius <= Math.hypot(width, height)/2) return null;
     const latSpan = 2 * deg(Math.asin(height / (2 * radius)));
     const cosine = Math.cos(rad(Math.min(89, Math.abs(point.lat) + latSpan/2)));
@@ -124,7 +124,7 @@
     // on each edge. Bucket the results so neighboring views share a URL.
     const span = Math.max(lonSpan * (dx === 8 ? 2.72 : 1.25), latSpan * (dy === 8 ? 2.72 : 1.25));
     const n = Math.min(256, Math.floor(180 / span / 4) * 4);
-    if (n < 16) return null;
+    if (n < minGrid) return null;
     const units = 32 * n;
     const step = 180 / units;
     const x = clamp(Math.round((point.lon + 180) / step), dx, 2 * units - dx);
@@ -137,11 +137,19 @@
     };
   }
 
+  function edgeCloseUp(visitor, edge, width, height, radius, scale) {
+    if (!visitor || !edge) return null;
+    const center = slerpPoint(visitor, edge, .5);
+    // Include the entire camera pan, plus the viewport at each end.
+    const pan = radius * rad(angularDistance(visitor, edge));
+    return closeUp(center, width + pan, height + pan, radius, scale, 4);
+  }
+
   function shouldStart(type, seen, internal) {
     // A direct or external entry can start a fresh visit in an existing tab.
     return type !== 'back_forward' && type !== 'reload' && (!seen || !internal);
   }
-  const geometry = { COLOS, home, homeKm, visitorScale, homeScale, tiles, closeUp, renderScale, shouldStart, clamp, seg, rad, angularDistance, slerpPoint };
+  const geometry = { COLOS, home, homeKm, visitorScale, homeScale, tiles, closeUp, edgeCloseUp, renderScale, shouldStart, clamp, seg, rad, angularDistance, slerpPoint };
   if (typeof module !== 'undefined') module.exports = geometry;
   else window.hmaxRoute = geometry;
 })();

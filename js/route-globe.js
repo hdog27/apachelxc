@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const dialog = $('journey');
   if (!dialog || !window.hmaxRoute) return;
-  const { COLOS, home, homeKm, visitorScale, homeScale, tiles, closeUp, renderScale, shouldStart, clamp, seg, rad, angularDistance, slerpPoint } = window.hmaxRoute;
+  const { COLOS, home, homeKm, visitorScale, homeScale, tiles, closeUp, edgeCloseUp, renderScale, shouldStart, clamp, seg, rad, angularDistance, slerpPoint } = window.hmaxRoute;
   const data = JSON.parse($('route-data').textContent);
   const visitor = Number.isFinite(data.lat) && Number.isFinite(data.lon) ? data : null;
   const pair = COLOS[data.cfColo];
@@ -194,7 +194,7 @@
       l.url = spec?.url;
       if (!spec) return;
       const img = l.image = new Image();
-      img.fetchPriority = i === 7 || i === 6 || i === 0 ? 'high' : i === 4 ? 'low' : 'auto';
+      img.fetchPriority = [0, 3, 6, 7].includes(i) ? 'high' : i === 4 ? 'low' : 'auto';
       img.onerror = () => {
         if (!alive || img !== l.image) return;
         l.image = null;
@@ -218,7 +218,6 @@
       };
       img.src = spec.url;
     }
-    let arrival = null;
     function detail() {
       const near = tiles(visitor,w,h,zoom,desktop);
       const far = tiles(home,w,h,finish,desktop);
@@ -232,6 +231,14 @@
         return spec;
       };
       load(7,crop(visitor,zoom));
+      // The viewport sweeps across both locations. An edge-centered crop
+      // alone leaves much of the pan on the lower resolution world image.
+      const edgeScale = mobileHD ? Math.min(scale, 1) : scale;
+      const arrival = land ? edgeCloseUp(visitor,edge,w,h,edgeRadius(),edgeScale) : null;
+      if (arrival && edgeScale > 0) {
+        arrival.fallback = edgeCloseUp(visitor,edge,w,h,edgeRadius(),0);
+      }
+      load(3,arrival?.url === layers[7].url ? null : arrival);
       // Keep the wide layer small. Spend pixels on the regional view during
       // the handoff to Cloudflare, under the tighter satellite crop.
       if (mobileHD && near.length) {
@@ -240,10 +247,6 @@
       }
       load(5,near.length > 2 ? near.shift() : null);
       load(1,near[0]); load(2,near[1]);
-      // Reserve one of WebGL 1's eight units for the edge, even when
-      // the visitor crop doesn't extend far enough to cover the flight.
-      arrival = edge && visitor ? crop(edge,edgeRadius()) : null;
-      load(3,arrival?.url === layers[7].url ? null : arrival);
       load(4,far[far.length-1]);
     }
     load(0, { url: '/images/earth-mobile-2048.jpg' });
@@ -266,7 +269,7 @@
       // with its projected footprint instead of disappearing on a timer.
       const opacity = i => fade(i)*seg(radius*layers[i].coverage,.34,1.2);
       gl.uniform1f(uniforms.overviewWeight,opacity(5));
-      gl.uniform4f(uniforms.weights,opacity(1),opacity(2),opacity(3)*seg(t,2.52,3.62),opacity(4));
+      gl.uniform4f(uniforms.weights,opacity(1),opacity(2),opacity(3)*seg(t,2.38,3.48),opacity(4));
       gl.uniform1f(uniforms.landWeight,opacity(7));
       gl.drawArrays(gl.TRIANGLES,0,3);
     }

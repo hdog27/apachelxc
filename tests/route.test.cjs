@@ -119,3 +119,24 @@ test('phone close-ups use a fitted satellite crop and keep the server view broad
   assert.ok(crop.coverageScale*zoom > 1.2);
   assert.equal(route.closeUp(route.home,390,844,route.homeScale(390,844),0),null);
 });
+
+test('the Houston-to-DFW pan has a satellite crop across both ends and the midpoint', () => {
+  const houston = {lat:29.76, lon:-95.37};
+  const [lat, lon] = route.COLOS.DFW;
+  const dfw = {lat, lon};
+  const width = 402;
+  const height = 681;
+  const radius = width * .29 / route.rad(route.angularDistance(houston,dfw));
+  const crop = route.edgeCloseUp(houston,dfw,width,height,radius,1);
+  const [left, bottom, lonSpan, latSpan] = crop.bounds;
+  const padding = 1/16;
+  const halfHeight = Math.asin(height/(2*radius)) * 180/Math.PI;
+  for (const point of [houston, route.slerpPoint(houston,dfw,.5), dfw]) {
+    const halfWidth = Math.asin(width/(2*radius*Math.cos(route.rad(point.lat+halfHeight)))) * 180/Math.PI;
+    assert.ok(point.lon-halfWidth > left+padding*lonSpan);
+    assert.ok(point.lon+halfWidth < left+(1-padding)*lonSpan);
+    assert.ok(point.lat-halfHeight > bottom+padding*latSpan);
+    assert.ok(point.lat+halfHeight < bottom+(1-padding)*latSpan);
+  }
+  assert.ok(crop.coverageScale*radius > 1.2);
+});

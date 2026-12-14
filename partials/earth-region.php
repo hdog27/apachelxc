@@ -56,7 +56,7 @@ if ($quality === 'world' || $quality === 'world4') {
     if ($land && isset($_GET['n'])) {
         // One of three aspect ratios. The longer axis spans 32 grid
         // steps, leaving a margin around the visible area on both axes.
-        $n = tileIndex('n', 16, 256);
+        $n = tileIndex('n', 4, 256);
         if ($n % 4 !== 0) tileError(400);
         $units = 32 * $n;
         $scale = tileIndex('scale', 0, 2);
