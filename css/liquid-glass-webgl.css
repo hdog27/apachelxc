@@ -58,41 +58,27 @@ body > .liquid-page-content {
   z-index: 2;
 }
 
-/* Move the wallpaper, refraction and cards in the same scrolling layer.
-   Mirrored screen-height tiles meet at matching image edges. */
-.glass-scroll-shell {
-  position: relative;
-}
-#liquid-glass-stage.liquid-mobile-document-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  transform: none;
-}
-.liquid-mobile-document-stage ~ * {
-  position: relative;
-  z-index: 1;
-}
-#liquid-glass-wallpaper.glass-scroll-wallpaper {
-  position: absolute;
-  overflow: hidden;
-  transform: none;
-}
-#liquid-glass-wallpaper.glass-scroll-wallpaper:has(> div) {
-  background-image: none;
-}
-.glass-scroll-wallpaper > div {
-  height: 100vh;
-  height: 100lvh;
-  background: url('/images/liquid-glass-test-bg.jpg?v=5') center / cover no-repeat;
-}
-.glass-scroll-wallpaper > div:nth-child(even) {
-  transform: scaleY(-1);
-}
-html.archis-webgl-ready .glass-scroll-shell .liquid-webgl-surface {
-  background: rgba(190,193,198,.103) !important;
+/* Mobile Cyber Lab: the WebGL card surface is physically inside the scrolling
+   shell instead of fixed to the viewport. iOS then composites the glass and
+   card borders in the same scroll layer, preventing them from drifting apart. */
+@media (max-width: 820px) {
+  body.cyberlab .cyber-shell {
+    position: relative;
+  }
+
+  body.cyberlab #liquid-glass-stage.liquid-mobile-document-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+
+  body.cyberlab .cyber-shell > :not(#liquid-glass-stage) {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 /* The reference WebGL canvas supplies the sampled background, physics-based

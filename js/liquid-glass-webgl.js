@@ -47,7 +47,6 @@
     uniform float uThickness;
     uniform float uIOR;
     uniform float uBlur;
-    uniform bool uEdgeOnly;
     uniform float uSpecular;
     uniform float uTint;
     uniform float uShadow;
@@ -67,10 +66,6 @@
     vec3 sampleBg(vec2 screenUV) {
       float screenAspect = uSampleResolution.x / uSampleResolution.y;
       vec2 uv = screenUV;
-      if (uEdgeOnly) {
-        // Mirror alternate rows to match the wallpaper's CSS tiles.
-        uv.y = 1.0 - abs(1.0 - mod(uv.y, 2.0));
-      }
 
       if (uBgAspect > screenAspect) {
         float s = screenAspect / uBgAspect;
@@ -132,9 +127,6 @@
       // of being capped by the CSS corner radius (~18-22px on most cards).
       float maxBezel = max(1.0, min(halfSize.x, halfSize.y) * 0.42);
       float bezel = min(uBezel, maxBezel);
-      // The flat interior has zero displacement. Let CSS composite the
-      // real fixed wallpaper there, even between JavaScript frames.
-      if (uEdgeOnly && distFromEdge >= bezel) discard;
       float t = clamp(distFromEdge / bezel, 0.0, 1.0);
 
       float h = surfaceHeight(t);
@@ -173,7 +165,7 @@
                        (1.0 - smoothstep(2.0, 5.0, distFromEdge));
       color += vec3(innerRim * 0.15 * uSpecular);
 
-      if (!uEdgeOnly) color = mix(color, vec3(1.0), uTint);
+      color = mix(color, vec3(1.0), uTint);
 
       float alpha = smoothstep(0.0, 1.5, distFromEdge);
       gl_FragColor = vec4(color, alpha);
@@ -247,17 +239,13 @@
     canvas.id = 'liquid-glass-stage';
     canvas.setAttribute('aria-hidden', 'true');
 
-    const mobileShell = window.matchMedia('(max-width: 820px)').matches
-      ? document.querySelector('body.cyberlab .cyber-shell, body.projects-page .projects-shell') : null;
-    const mobileDocumentMode = !!mobileShell;
-    let wallpaperTileHeight = 0;
+    const mobileDocumentMode = isCyberLabMobile();
+    const mobileShell = mobileDocumentMode ? document.querySelector('.cyber-shell') : null;
 
     document.body.insertBefore(wallpaper, document.body.firstChild);
 
     if (mobileDocumentMode && mobileShell) {
       canvas.classList.add('liquid-mobile-document-stage');
-      mobileShell.classList.add('glass-scroll-shell');
-      wallpaper.classList.add('glass-scroll-wallpaper');
       mobileShell.insertBefore(canvas, mobileShell.firstChild);
     } else {
       document.body.insertBefore(canvas, wallpaper.nextSibling);
@@ -340,20 +328,10 @@
     image.decoding = 'async';
     const cardGeometry = new Map();
 
-    function syncWallpaperTiles() {
-      if (!mobileShell) return;
-      if (!wallpaper.firstElementChild) wallpaper.append(document.createElement('div'));
-      wallpaperTileHeight = wallpaper.firstElementChild.getBoundingClientRect().height;
-      const tilesNeeded = Math.ceil(wallpaper.getBoundingClientRect().height / (wallpaperTileHeight || 1));
-      while (wallpaper.childElementCount < tilesNeeded) wallpaper.append(document.createElement('div'));
-      while (wallpaper.childElementCount > Math.max(1, tilesNeeded)) wallpaper.lastElementChild.remove();
-    }
-
     function measureCardGeometry() {
       const page = viewportPageOffset();
-      const shell = mobileShell?.getBoundingClientRect();
       cardGeometry.clear();
-      lastMobileFrame = "";
+      lastMobileFrame="";
 
       cards.forEach((card) => {
         if (!card.isConnected) return;
@@ -361,17 +339,13 @@
         const style = getComputedStyle(card);
 
         cardGeometry.set(card, {
-          left: rect.left + (shell ? -shell.left : page.x),
-          top: rect.top + (shell ? -shell.top : page.y),
+          left: rect.left + page.x,
+          top: rect.top + page.y,
           width: rect.width,
           height: rect.height,
           radius: Math.max(1, parseFloat(style.borderTopLeftRadius) || 20)
         });
       });
-      if (mobileShell) {
-        syncWallpaperTiles();
-        requestNextFrame();
-      }
     }
 
     image.addEventListener('error', () => {
@@ -406,7 +380,6 @@
     let geometryTimer = 0;
     let rafId = 0;
 
-    const edgeOnly = gl.getUniformLocation(program,'uEdgeOnly');
     const viewportLimit = gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [8192, 8192];
     const maxWidth = Number(viewportLimit[0]) || 8192;
     const maxHeight = Number(viewportLimit[1]) || 8192;
@@ -421,9 +394,9 @@
         dpr = Math.min(
           dpr,
           maxWidth / Math.max(1, stageRect.width),
-          maxHeight / Math.max(1, stageRect.height),
-          Math.sqrt(2800000 / Math.max(1, stageRect.width * stageRect.height))
+          maxHeight / Math.max(1, stageRect.height)
         );
+        dpr = Math.max(0.75, dpr);
       }
 
       const width = Math.max(1, Math.round(stageRect.width * dpr));
@@ -448,24 +421,24 @@
       rafId = 0;
       if (!running || !canvas.isConnected || document.hidden) return;
 
-      // On these mobile pages the wallpaper and refracting surface both
-      // use document coordinates. A scroll needs no WebGL redraw or move.
-      if (!image.naturalWidth) return;
+      // One viewport measurement remains, but card layout is no longer queried
+      // during scrolling. Their document-space boxes are cached and translated
+      // with the current page offset instead.
       const stageRect = canvas.getBoundingClientRect();
-      if (stageRect.width <= 1 || stageRect.height <= 1) return;
-      const backdrop = mobileShell && wallpaper.getBoundingClientRect();
-      if (mobileDocumentMode) {
-        const key = [stageRect.width, stageRect.height, stageRect.top - backdrop.top,
-          stageRect.left - backdrop.left, backdrop.width, wallpaperTileHeight, devicePixelRatio].join('/');
-        if (key === lastMobileFrame) return;
-        lastMobileFrame = key;
-      } else if (stageRect.width <= MOBILE_BREAKPOINT) {
-        if (journey?.open) { lastMobileFrame = ''; requestNextFrame(); return; }
-        const key = [stageRect.left, stageRect.top, stageRect.width, stageRect.height,
-          window.scrollX, window.scrollY, window.innerWidth, window.innerHeight, devicePixelRatio].join('/');
-        if (key === lastMobileFrame) { requestNextFrame(); return; }
-        lastMobileFrame = key;
-      } else lastMobileFrame = '';
+      if (stageRect.width <= 1 || stageRect.height <= 1) {
+        requestNextFrame();
+        return;
+      }
+
+      // On phones, reuse the composited frame when the page is stationary.
+      // Layout observers invalidate the key. Refraction and sampling stay intact.
+      if (mobileDocumentMode || stageRect.width <= MOBILE_BREAKPOINT) {
+        if (journey?.open) { lastMobileFrame=''; requestNextFrame(); return; }
+        const key=[stageRect.left,stageRect.top,stageRect.width,stageRect.height,
+          window.scrollX,window.scrollY,window.innerWidth,window.innerHeight,window.devicePixelRatio].join('/');
+        if(key===lastMobileFrame){ requestNextFrame(); return; }
+        lastMobileFrame=key;
+      } else lastMobileFrame='';
       const size = resize(stageRect);
       const dpr = size.dpr;
       const mobile = size.mobile;
@@ -477,10 +450,8 @@
       gl.clear(gl.COLOR_BUFFER_BIT);
 
       gl.uniform2f(u.resolution, stageRect.width, stageRect.height);
-      gl.uniform1i(edgeOnly, mobileDocumentMode ? 1 : 0);
-      gl.uniform2f(u.sampleResolution, backdrop?.width || window.innerWidth || stageRect.width,
-        wallpaperTileHeight || window.innerHeight || stageRect.height);
-      gl.uniform2f(u.canvasViewportOrigin, stageRect.left-(backdrop?.left || 0), stageRect.top-(backdrop?.top || 0));
+      gl.uniform2f(u.sampleResolution, window.innerWidth || stageRect.width, window.innerHeight || stageRect.height);
+      gl.uniform2f(u.canvasViewportOrigin, stageRect.left, stageRect.top);
       gl.uniform1f(u.thickness, SETTINGS.thickness);
       gl.uniform1f(u.bezel, SETTINGS.bezel);
       gl.uniform1f(u.ior, SETTINGS.ior);
@@ -492,13 +463,31 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
 
+      const shellRect = mobileDocumentMode && mobileShell ? mobileShell.getBoundingClientRect() : null;
       for (const card of cards) {
         if (!card.isConnected) continue;
-        const geometry = cardGeometry.get(card);
-        if (!geometry) continue;
-        const left = mobileDocumentMode ? geometry.left : geometry.left - page.x - stageRect.left;
-        const top = mobileDocumentMode ? geometry.top : geometry.top - page.y - stageRect.top;
-        const {width,height,radius} = geometry;
+
+        // On Cyber Lab mobile the canvas itself scrolls with .cyber-shell.
+        // Geometry is therefore document-relative and no JS scroll offset is
+        // needed to keep the refractive surface attached to the DOM card.
+        let left, top, width, height, radius;
+        if (mobileDocumentMode && mobileShell) {
+          const rect = card.getBoundingClientRect();
+          const style = getComputedStyle(card);
+          left = rect.left - shellRect.left;
+          top = rect.top - shellRect.top;
+          width = rect.width;
+          height = rect.height;
+          radius = Math.max(1, parseFloat(style.borderTopLeftRadius) || 20);
+        } else {
+          const geometry = cardGeometry.get(card);
+          if (!geometry) continue;
+          left = geometry.left - page.x - stageRect.left;
+          top = geometry.top - page.y - stageRect.top;
+          width = geometry.width;
+          height = geometry.height;
+          radius = geometry.radius;
+        }
         const right = left + width;
         const bottom = top + height;
 
@@ -536,7 +525,7 @@
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
 
-      if (!mobileDocumentMode) requestNextFrame();
+      requestNextFrame();
     }
 
     function scheduleGeometryMeasure(delay) {
@@ -571,7 +560,7 @@
 
     let resizeObserver = null;
     if ('ResizeObserver' in window) {
-      resizeObserver = new ResizeObserver(() => mobileShell ? measureCardGeometry() : scheduleGeometryMeasure(40));
+      resizeObserver = new ResizeObserver(() => scheduleGeometryMeasure(40));
       cards.forEach((card) => resizeObserver.observe(card));
       resizeObserver.observe(document.documentElement);
     }
@@ -582,8 +571,7 @@
       document.documentElement.classList.add('liquid-webgl-unavailable');
     });
 
-    window.addEventListener('pagehide', (event) => {
-      if (event.persisted) return;
+    window.addEventListener('pagehide', () => {
       running = false;
       window.clearTimeout(geometryTimer);
       if (rafId) cancelAnimationFrame(rafId);
@@ -591,7 +579,7 @@
       if (resizeObserver) resizeObserver.disconnect();
       const loseContext = gl.getExtension('WEBGL_lose_context');
       if (loseContext) loseContext.loseContext();
-    });
+    }, { once: true });
   }
 
   if (document.readyState === 'loading') {
