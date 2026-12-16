@@ -123,11 +123,6 @@
 
 #cloudx { grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
 #cloudx .cloudx-credit { margin-top:12px; font-size:13px; color:#e0eafa; }
-.cloudx-stack { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:16px 0 0; padding:0; }
-.cloudx-stack li {
-  margin:0; padding:4px 9px; border-radius:8px; font-size:12px; font-weight:600;
-  background:rgba(8,23,44,.53); border:1px solid #ffffff30;
-}
 .cloudx-showcase { min-width:0; }
 #cloudx-focus form { display:flex; gap:5px; margin-bottom:10px; }
 #cloudx-focus button {

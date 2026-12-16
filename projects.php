@@ -48,13 +48,8 @@ require __DIR__ . '/includes/header.php';
     <div class="project-copy">
       <p class="project-kicker">CLOUD ARCHITECTURE / SECURITY AUTOMATION</p>
       <h2>Cloudx-CTF | Automated AWS Cybersecurity Training Platform</h2>
-      <p>I designed and developed a cybersecurity training platform that provisions temporary AWS environments through CloudFormation. Students practice Linux administration, cloud security and incident response through 25 challenges across four learning paths. Cloudx Coach provides contextual terminal guidance while an independent assessment engine verifies student work and awards completion flags. Automated EC2 termination helps control operating costs.</p>
+      <p>Cybersecurity training platform that provisions temporary AWS environments through CloudFormation. Students practice Linux administration, cloud security and incident response through 25 challenges across four learning paths. Cloudx Coach provides contextual terminal guidance while an independent assessment engine verifies student work and awards completion flags. Automated EC2 termination helps control operating costs.</p>
       <p class="cloudx-credit">Developed as a Rhode Island College Cloud Architecture capstone with mentorship from Wayne Schmidt.</p>
-      <ul class="cloudx-stack" aria-label="Technologies">
-        <?php foreach (['AWS', 'CloudFormation', 'EC2', 'VPC', 'Python', 'Bash', 'Linux', 'CTFd', 'Proxmox'] as $tech): ?>
-          <li><?= htmlspecialchars($tech) ?></li>
-        <?php endforeach; ?>
-      </ul>
       <div class="project-actions">
         <a class="project-btn primary" href="https://ctf.hmax.space/">Explore Cloudx-CTF →</a>
         <a class="project-btn" href="https://github.com/hdog27/Cloudx-CTF" target="_blank" rel="noopener">View on GitHub →</a>
