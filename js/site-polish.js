@@ -13,7 +13,32 @@
   // Do not add another implementation here; multiple renderers were the cause
   // of the disappearing/glitching mascot.
 
-  // Autoplay muted project demos wherever browser policy permits.
+  // On phones let the browser schedule muted inline autoplay. A gesture
+  // anywhere on the page must never start all the native video players.
+  if (window.matchMedia('(max-width: 820px), (hover: none), (pointer: coarse)').matches) {
+    for (const video of document.querySelectorAll('video[data-autoplay-video]')) {
+      if (!('playsInline' in video)) {
+        video.autoplay = false;
+        video.pause();
+        continue;
+      }
+      video.playsInline = true;
+      // Some embedded WebKit players still enter fullscreen on autoplay.
+      // Allow fullscreen only after the viewer interacts with this player.
+      let lastInteraction = -Infinity;
+      const remember = () => { lastInteraction = performance.now(); };
+      video.addEventListener('pointerdown', remember, true);
+      video.addEventListener('keydown', remember, true);
+      video.addEventListener('webkitbeginfullscreen', () => {
+        if (performance.now() - lastInteraction < 1500) return;
+        video.autoplay = false;
+        video.pause();
+        video.webkitExitFullscreen?.();
+      });
+    }
+    return;
+  }
+
   try{
     var videos=Array.prototype.slice.call(document.querySelectorAll('video[data-autoplay-video]'));
     var tryPlay=function(video){
@@ -42,30 +67,4 @@
     document.addEventListener('touchstart',tryAll,{once:true,passive:true});
     document.addEventListener('pointerdown',tryAll,{once:true,passive:true});
   }catch(e){}
-})();
-
-// Mobile inline-video guard: keep project demos out of native fullscreen.
-(function(){
-  var isTouch = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
-  if (!isTouch) return;
-  document.querySelectorAll('video[data-autoplay-video]').forEach(function(video){
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
-    video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
-    video.setAttribute('controlslist', 'nofullscreen noremoteplayback');
-    video.setAttribute('disablepictureinpicture', '');
-    video.controls = false;
-    video.addEventListener('click', function(event){
-      event.preventDefault();
-      event.stopPropagation();
-      if (video.paused) {
-        var promise = video.play();
-        if (promise && promise.catch) promise.catch(function(){});
-      } else {
-        video.pause();
-      }
-    });
-  });
 })();

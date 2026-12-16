@@ -5,6 +5,7 @@ $page_title       = 'Projects | hmax.space';
 $page_description = 'Hands-on security, networking and infrastructure projects from my homelab.';
 $page_css         = 'projects.css';
 $body_class       = 'projects-page';
+$page_js = ['cloudx-project.js'];
 
 $featured_video_name = 'samba-root.mp4';
 $featured_video_path = __DIR__ . '/media/' . $featured_video_name;
@@ -42,6 +43,52 @@ require __DIR__ . '/includes/header.php';
       <a class="project-btn" href="https://ctf.hmax.space/">CloudX CTF →</a>
     </div>
   </header>
+
+  <article id="cloudx" class="project-card project-featured card">
+    <div class="project-copy">
+      <p class="project-kicker">CLOUD ARCHITECTURE / SECURITY AUTOMATION</p>
+      <h2>Cloudx-CTF | Automated AWS Cybersecurity Training Platform</h2>
+      <p>I designed and developed a cybersecurity training platform that provisions temporary AWS environments through CloudFormation. Students practice Linux administration, cloud security and incident response through 25 challenges across four learning paths. Cloudx Coach provides contextual terminal guidance while an independent assessment engine verifies student work and awards completion flags. Automated EC2 termination helps control operating costs.</p>
+      <p class="cloudx-credit">Developed as a Rhode Island College Cloud Architecture capstone with mentorship from Wayne Schmidt.</p>
+      <ul class="cloudx-stack" aria-label="Technologies">
+        <?php foreach (['AWS', 'CloudFormation', 'EC2', 'VPC', 'Python', 'Bash', 'Linux', 'CTFd', 'Proxmox'] as $tech): ?>
+          <li><?= htmlspecialchars($tech) ?></li>
+        <?php endforeach; ?>
+      </ul>
+      <div class="project-actions">
+        <a class="project-btn primary" href="https://ctf.hmax.space/">Explore Cloudx-CTF →</a>
+        <a class="project-btn" href="https://github.com/hdog27/Cloudx-CTF" target="_blank" rel="noopener">View on GitHub →</a>
+        <a class="project-btn" href="https://ctf.hmax.space/getting-started">Deployment Guide →</a>
+      </div>
+    </div>
+    <div class="cloudx-showcase">
+      <div class="cloudx-switch" role="group" aria-label="Cloudx-CTF media">
+        <button type="button" aria-pressed="true" aria-controls="cloudx-map">Architecture</button>
+        <button type="button" aria-pressed="false" aria-controls="cloudx-demo">Student Demo · 2:28</button>
+      </div>
+      <div class="project-media">
+        <a id="cloudx-map" href="/images/cloudx-architecture.svg" aria-label="Enlarge AWS architecture diagram" aria-haspopup="dialog">
+          <img src="/images/cloudx-architecture.svg" width="1280" height="720" alt="CTFd on Proxmox with 25 challenges and a temporary EC2 lab in an AWS VPC">
+          <span aria-hidden="true">⤢</span>
+        </a>
+        <video id="cloudx-demo" hidden controls playsinline webkit-playsinline preload="none" src="/media/cloudx-student-demo.mp4" aria-label="Narrated Cloudx-CTF student demonstration"></video>
+      </div>
+      <dl class="cloudx-stats">
+        <div><dt>Challenges</dt><dd>25</dd></div>
+        <div><dt>Learning paths</dt><dd>4</dd></div>
+        <div><dt>Stack creation</dt><dd>49s</dd></div>
+        <div><dt>Automatic EC2 termination</dt><dd>90 min</dd></div>
+      </dl>
+    </div>
+  </article>
+
+  <dialog id="cloudx-focus" aria-label="Cloudx-CTF AWS architecture">
+    <form method="dialog">
+      <button type="button" aria-pressed="false">Zoom in</button>
+      <button>Close ×</button>
+    </form>
+    <div tabindex="0"><img src="/images/cloudx-architecture.svg" alt="Cloudx-CTF AWS architecture diagram"></div>
+  </dialog>
 
   <article class="project-card project-featured card">
     <div class="project-copy">
