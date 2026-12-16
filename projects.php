@@ -62,16 +62,11 @@ require __DIR__ . '/includes/header.php';
       </div>
     </div>
     <div class="cloudx-showcase">
-      <div class="cloudx-switch" role="group" aria-label="Cloudx-CTF media">
-        <button type="button" aria-pressed="true" aria-controls="cloudx-map">Architecture</button>
-        <button type="button" aria-pressed="false" aria-controls="cloudx-demo">Student Demo · 2:28</button>
-      </div>
       <div class="project-media">
         <a id="cloudx-map" href="/images/cloudx-architecture.svg" aria-label="Enlarge AWS architecture diagram" aria-haspopup="dialog">
           <img src="/images/cloudx-architecture.svg" width="1280" height="720" alt="CTFd on Proxmox with 25 challenges and a temporary EC2 lab in an AWS VPC">
           <span aria-hidden="true">⤢</span>
         </a>
-        <video id="cloudx-demo" hidden controls playsinline webkit-playsinline preload="none" src="/media/cloudx-student-demo.mp4" aria-label="Narrated Cloudx-CTF student demonstration"></video>
       </div>
       <dl class="cloudx-stats">
         <div><dt>Challenges</dt><dd>25</dd></div>

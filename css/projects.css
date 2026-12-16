@@ -129,16 +129,11 @@
   background:rgba(8,23,44,.53); border:1px solid #ffffff30;
 }
 .cloudx-showcase { min-width:0; }
-.cloudx-switch, #cloudx-focus form { display:flex; gap:5px; margin-bottom:10px; }
-.cloudx-switch { padding:4px; border-radius:13px; background:#061220ac; }
-.cloudx-switch button, #cloudx-focus button {
+#cloudx-focus form { display:flex; gap:5px; margin-bottom:10px; }
+#cloudx-focus button {
   border:0; background:transparent; color:#e4edfb; font:inherit; font-size:13px;
   font-weight:700; padding:10px 6px; min-height:42px; border-radius:9px; cursor:pointer;
 }
-.cloudx-switch button { flex:1; transition:background-color .18s; }
-.cloudx-switch button[aria-pressed=true] { background:#acf3c4; color:#09291b; }
-#cloudx .project-media [hidden] { display:none; }
-#cloudx-demo { object-fit:contain; }
 #cloudx-map { position:relative; display:block; cursor:zoom-in; }
 #cloudx-map img { display:block; width:100%; height:auto; }
 #cloudx-map span {
@@ -169,9 +164,4 @@ html:has(#cloudx-focus[open]) { overflow:hidden; }
 }
 @media (max-width:540px) {
   .cloudx-stats { grid-template-columns:repeat(2,1fr); }
-  .cloudx-switch button { font-size:12px; }
-}
-@media (prefers-reduced-motion:no-preference) {
-  #cloudx-map, #cloudx-demo { animation:cloudx-reveal .22s ease-out; }
-  @keyframes cloudx-reveal { from { opacity:.3; } to { opacity:1; } }
 }

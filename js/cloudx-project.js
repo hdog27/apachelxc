@@ -1,21 +1,7 @@
 (() => {
-  const buttons = document.querySelectorAll('.cloudx-switch button');
   const map = document.getElementById('cloudx-map');
-  const demo = document.getElementById('cloudx-demo');
   const dialog = document.getElementById('cloudx-focus');
   const zoom = dialog.querySelector('button[type="button"]');
-
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      const showDemo = button.getAttribute('aria-controls') === demo.id;
-      if (!showDemo) demo.pause();
-      map.hidden = showDemo;
-      demo.hidden = !showDemo;
-      for (const option of buttons) {
-        option.setAttribute('aria-pressed', String(option === button));
-      }
-    });
-  }
 
   function setZoom(enabled) {
     dialog.classList.toggle('zoomed', enabled);
