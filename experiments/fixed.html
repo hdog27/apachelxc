@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Fixed wallpaper test · hmax.space</title>
+<style>
+* { box-sizing:border-box }
+html { background:#040608; color:white; font:16px/1.5 system-ui,sans-serif }
+body { margin:0 }
+main { position:relative; margin:auto; width:min(92%,480px); padding:12svh 0 90svh }
+header,footer { background:#07111fea; border:1px solid #ffffff33; padding:18px; border-radius:18px }
+h1,h2 { font-size:22px; line-height:1.2; margin:6px 0 12px }
+p { margin:0 }
+small { color:#9bffc0; font-weight:750; letter-spacing:.12em; font-size:11px }
+a { color:#9bffc0 }
+#cloudx,footer,#wall,#active { display:none }
+@media (max-width:820px) {
+  html[data-fixed] :is(#cloudx,footer,#wall,#active) { display:block }
+  html[data-fixed] #inactive { display:none }
+  /* The same fixed rectangle and cover crop for the page and every sample.
+     Shift the element, never the percentages used to position the image. */
+  #wall,.window::before {
+    position:fixed; inset:0; pointer-events:none;
+    background:#040608 url("https://hmax.space/images/liquid-glass-test-bg.jpg?v=5") center center / cover no-repeat;
+  }
+  #cloudx {
+    position:relative; margin:22svh 0; border-radius:24px;
+    border:1px solid #d6edff94; clip-path:inset(0 round 24px);
+  }
+  .window { position:absolute; inset:0; pointer-events:none; clip-path:inset(0) }
+  .window::before { content:""; left:var(--x,0px); right:calc(0px - var(--x,0px));
+    top:var(--y,0px); bottom:calc(0px - var(--y,0px)) }
+  .left { clip-path:inset(0 calc(100% - 9px) 0 0); --x:-10px }
+  .right { clip-path:inset(0 0 0 calc(100% - 9px)); --x:10px }
+  .top { clip-path:inset(0 0 calc(100% - 9px)); --y:-10px }
+  .bottom { clip-path:inset(calc(100% - 9px) 0 0); --y:10px }
+  .copy { position:relative; padding:24px 18px; background:#05142a38; text-shadow:0 1px 4px #000,0 0 8px #0009 }
+  .copy p { font-size:15px; line-height:1.55 }
+  .copy .cloudx-credit { margin-top:12px; font-size:13px }
+  .clear { height:22svh }
+  img { display:block; width:100%; height:auto; border-radius:12px }
+}
+</style>
+<script>
+if(new URLSearchParams(location.search).get('glass')==='fixed')
+  document.documentElement.dataset.fixed='';
+</script>
+<div id="wall" aria-hidden="true"></div>
+<main>
+<header>
+<small>HMAX.SPACE · GLASS TEST 01</small>
+<div id="inactive">Open <a href="?glass=fixed">the fixed test</a> on a phone in portrait.</div>
+<div id="active">
+<h1>Watch the wallpaper</h1>
+<p>Fling up and down. The center should line up with the page. Only the narrow edges should shift.</p>
+<p id="error" hidden>Wallpaper unavailable. This test needs the hmax.space image.</p>
+</div>
+</header>
+<article id="cloudx">
+  <div aria-hidden="true" class="window"></div>
+  <div aria-hidden="true" class="window left"></div>
+  <div aria-hidden="true" class="window right"></div>
+  <div aria-hidden="true" class="window top"></div>
+  <div aria-hidden="true" class="window bottom"></div>
+  <div class="copy">
+    <small>CLOUD ARCHITECTURE / SECURITY AUTOMATION</small>
+      <h2>Cloudx-CTF | Automated AWS Cybersecurity Training Platform</h2>
+      <p>Cybersecurity training platform that provisions temporary AWS environments through CloudFormation. Students practice Linux administration, cloud security and incident response through 25 challenges across four learning paths. Cloudx Coach provides contextual terminal guidance while an independent assessment engine verifies student work and awards completion flags. Automated EC2 termination helps control operating costs.</p>
+      <p class="cloudx-credit">Developed as a Rhode Island College Cloud Architecture capstone with mentorship from Wayne Schmidt.</p>
+    <div class="clear"></div>
+    <img width="1280" height="720" alt="Cloudx-CTF architecture" src="../images/cloudx-architecture.svg">
+  </div>
+</article>
+<footer><small>RETURN TO THE TOP</small><p>Try a slow drag, then a fast fling. Watch for jumps as Safari’s toolbar returns and at both ends of the page.</p></footer>
+</main>
+<script>
+if(document.documentElement.hasAttribute('data-fixed') && matchMedia('(max-width:820px)').matches){
+  const wallpaper=new Image();
+  wallpaper.onerror=()=>document.getElementById('error').hidden=false;
+  wallpaper.src='https://hmax.space/images/liquid-glass-test-bg.jpg?v=5';
+}
+</script>
+</html>
