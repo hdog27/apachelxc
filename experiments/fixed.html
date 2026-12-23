@@ -18,24 +18,31 @@ a { color:#9bffc0 }
 @media (max-width:820px) {
   html[data-fixed] :is(#cloudx,footer,#wall,#active) { display:block }
   html[data-fixed] #inactive { display:none }
-  /* The same fixed rectangle and cover crop for the page and every sample.
-     Shift the element, never the percentages used to position the image. */
-  #wall,.window::before {
+  #wall,.band::before {
     position:fixed; inset:0; pointer-events:none;
     background:#040608 url("https://hmax.space/images/liquid-glass-test-bg.jpg?v=5") center center / cover no-repeat;
   }
   #cloudx {
     position:relative; margin:22svh 0; border-radius:24px;
-    border:1px solid #d6edff94; clip-path:inset(0 round 24px);
+    box-shadow:0 14px 30px #0005;
   }
-  .window { position:absolute; inset:0; pointer-events:none; clip-path:inset(0) }
-  .window::before { content:""; left:var(--x,0px); right:calc(0px - var(--x,0px));
-    top:var(--y,0px); bottom:calc(0px - var(--y,0px)) }
-  .left { clip-path:inset(0 calc(100% - 9px) 0 0); --x:-10px }
-  .right { clip-path:inset(0 0 0 calc(100% - 9px)); --x:10px }
-  .top { clip-path:inset(0 0 calc(100% - 9px)); --y:-10px }
-  .bottom { clip-path:inset(calc(100% - 9px) 0 0); --y:10px }
-  .copy { position:relative; padding:24px 18px; background:#05142a38; text-shadow:0 1px 4px #000,0 0 8px #0009 }
+  .lens,.band,.sides { position:absolute; inset:0; pointer-events:none }
+  .lens { clip-path:inset(0 round 24px) }
+  .sides { clip-path:inset(0) }
+  .sides canvas { position:fixed; top:0; height:100%; display:block }
+  .band { clip-path:inset(0); -webkit-mask:var(--mask) center/100% 100% no-repeat;
+    mask:var(--mask) center/100% 100% no-repeat }
+  .band::before { content:""; top:var(--dy); bottom:calc(0px - var(--dy)) }
+  .lens::after {
+    content:""; position:absolute; inset:0; border-radius:24px;
+    background:#fff1;
+    box-shadow:inset 0 0 0 1px #ffffffad,inset 0 2px 3px #fffe,
+      inset 0 -2px 4px #d6faffcd,inset 0 0 11px 2px #ccecff85,
+      inset 0 0 21px 5px #05172e33;
+  }
+  .copy { position:relative; padding:26px 22px; border-radius:24px;
+    background:linear-gradient(90deg,transparent,#03102440 12% 88%,transparent);
+    text-shadow:0 1px 4px #000,0 0 8px #0009 }
   .copy p { font-size:15px; line-height:1.55 }
   .copy .cloudx-credit { margin-top:12px; font-size:13px }
   .clear { height:22svh }
@@ -49,20 +56,16 @@ if(new URLSearchParams(location.search).get('glass')==='fixed')
 <div id="wall" aria-hidden="true"></div>
 <main>
 <header>
-<small>HMAX.SPACE · GLASS TEST 01</small>
+<small>HMAX.SPACE · GLASS TEST 02</small>
 <div id="inactive">Open <a href="?glass=fixed">the fixed test</a> on a phone in portrait.</div>
 <div id="active">
 <h1>Watch the wallpaper</h1>
-<p>Fling up and down. The center should line up with the page. Only the narrow edges should shift.</p>
-<p id="error" hidden>Wallpaper unavailable. This test needs the hmax.space image.</p>
+<p>Fling up and down. The center should line up with the page. The rim should bend smoothly as it crosses bright lines.</p>
+<p id="error" hidden>Glass did not load. Please report this message.</p>
 </div>
 </header>
 <article id="cloudx">
-  <div aria-hidden="true" class="window"></div>
-  <div aria-hidden="true" class="window left"></div>
-  <div aria-hidden="true" class="window right"></div>
-  <div aria-hidden="true" class="window top"></div>
-  <div aria-hidden="true" class="window bottom"></div>
+  <div class="lens" aria-hidden="true"></div>
   <div class="copy">
     <small>CLOUD ARCHITECTURE / SECURITY AUTOMATION</small>
       <h2>Cloudx-CTF | Automated AWS Cybersecurity Training Platform</h2>
@@ -74,11 +77,5 @@ if(new URLSearchParams(location.search).get('glass')==='fixed')
 </article>
 <footer><small>RETURN TO THE TOP</small><p>Try a slow drag, then a fast fling. Watch for jumps as Safari’s toolbar returns and at both ends of the page.</p></footer>
 </main>
-<script>
-if(document.documentElement.hasAttribute('data-fixed') && matchMedia('(max-width:820px)').matches){
-  const wallpaper=new Image();
-  wallpaper.onerror=()=>document.getElementById('error').hidden=false;
-  wallpaper.src='https://hmax.space/images/liquid-glass-test-bg.jpg?v=5';
-}
-</script>
+<script src="fixed.js"></script>
 </html>
